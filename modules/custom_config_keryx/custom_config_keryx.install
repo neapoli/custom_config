@@ -30,6 +30,54 @@ const CUSTOM_CONFIG_KERYX_RESPONSABILI_PERMISSIONS = [
 ];
 
 /**
+ * Tipologie di documento standard aggiunte a quelle della distribuzione.
+ *
+ * Elenco unico per tutte le scuole: le categorie dell'albo di ogni PASW si
+ * mappano su queste voci, senza crearne di nuove per ogni sito. La sezione
+ * di Amministrazione Trasparente non dipende dalla tipologia ma dall'obbligo
+ * di pubblicazione (vocabolario obblighi_di_pubblicazione di keryx, all. 1
+ * D.Lgs. 33/2013 e delibera ANAC 264/2023 come modificata dalla 601/2023).
+ */
+const CUSTOM_CONFIG_KERYX_TIPOLOGIE_STANDARD = [
+  // Decisioni di contrarre e affidamenti (D.Lgs. 36/2023 art. 17).
+  'Determine negoziali',
+  // Decreti e provvedimenti del Dirigente con pubblicità legale (L. 69/2009 art. 32).
+  'Determine e decreti generali',
+  // Interpelli per le supplenze.
+  'Interpelli',
+  // Incarichi nominativi al personale interno (D.Lgs. 33/2013 art. 18, Perla PA).
+  'Incarichi al personale',
+  // Dati e tabelle di Amministrazione Trasparente.
+  'Dati di trasparenza',
+  // Composizione e curricula delle commissioni di gara (D.Lgs. 36/2023
+  // art. 93; delibera ANAC 264/2023; obbligo keryx "Commissioni giudicatrici").
+  'Commissioni giudicatrici',
+];
+
+/**
+ * Regole di pubblicazione predefinite (Regolamento dell'albo, art. 4).
+ */
+const CUSTOM_CONFIG_KERYX_REGOLE_STANDARD = [
+  // Non sono pubblicità legale: si pubblicano in Amministrazione Trasparente.
+  'tipologie_solo_at' => [
+    'Bilancio',
+    'Commissioni giudicatrici',
+    'Contratto',
+    'Dati di trasparenza',
+    'Determine negoziali',
+    'Programmi annuali e consuntivi',
+    'Regolamento',
+  ],
+  // Dati personali che nessuna norma impone di pubblicare (Garante, Linee
+  // guida n. 243/2014; D.Lgs. 33/2013 artt. 17 e 18).
+  'tipologie_non_pubblicabili' => [
+    'Contratti - Personale ATA',
+    'Contratti - Personale Docente',
+    'Incarichi al personale',
+  ],
+];
+
+/**
  * Implements hook_install().
  */
 function custom_config_keryx_install() {
@@ -40,6 +88,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_grant_albo_storico_permission();
   _custom_config_keryx_allegati_private();
   _custom_config_keryx_blocchi_at_tema();
+  _custom_config_keryx_tipologie_standard();
 }
 
 /**
@@ -302,4 +351,58 @@ function custom_config_keryx_update_10007() {
   $config->save();
   node_access_rebuild();
   return (string) t('Permessi dei contenuti ricostruiti: gli atti dell\'Albo online non pubblicati sono visibili solo con "Consultare l\'albo storico". Durata della pubblicazione nella scheda Albo online delle impostazioni di keryx.');
+}
+
+/**
+ * Tipologie di documento standard e regole di pubblicazione predefinite.
+ */
+function custom_config_keryx_update_10008() {
+  return _custom_config_keryx_tipologie_standard();
+}
+
+/**
+ * Crea le tipologie standard mancanti e compila le regole se sono vuote.
+ *
+ * Le tipologie si cercano per nome: quelle già presenti non vengono toccate.
+ * Le regole si compilano solo se entrambi gli elenchi sono vuoti, per non
+ * cambiare le scelte già fatte in un sito; vanno poi verificate nella scheda
+ * "Albo online" delle impostazioni di keryx.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_tipologie_standard() {
+  $storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
+  if (!\Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary')->load('tipologia_documenti')) {
+    return (string) t('Vocabolario tipologia_documenti assente: nessuna tipologia creata.');
+  }
+
+  $create = [];
+  foreach (CUSTOM_CONFIG_KERYX_TIPOLOGIE_STANDARD as $nome) {
+    if (!$storage->loadByProperties(['vid' => 'tipologia_documenti', 'name' => $nome])) {
+      $storage->create(['vid' => 'tipologia_documenti', 'name' => $nome, 'status' => 1])->save();
+      $create[] = $nome;
+    }
+  }
+
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  $regole = FALSE;
+  if (!$config->get('tipologie_solo_at') && !$config->get('tipologie_non_pubblicabili')) {
+    foreach (CUSTOM_CONFIG_KERYX_REGOLE_STANDARD as $chiave => $nomi) {
+      $config->set($chiave, $nomi);
+    }
+    $config->save();
+    $regole = TRUE;
+  }
+
+  $esito = [];
+  $esito[] = $create
+    ? t('Tipologie di documento create: @nomi.', ['@nomi' => implode(', ', $create)])
+    : t('Tipologie di documento standard già presenti.');
+  $esito[] = $regole
+    ? t('Regole di pubblicazione predefinite impostate: verificarle nella scheda Albo online delle impostazioni di keryx.')
+    : t('Regole di pubblicazione già configurate: non modificate.');
+  $messaggio = implode(' ', array_map('strval', $esito));
+  \Drupal::logger('custom_config_keryx')->notice($messaggio);
+  return $messaggio;
 }
