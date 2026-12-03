@@ -125,14 +125,28 @@ function _custom_config_keryx_non_pubblicabile(NodeInterface $node): void {
 }
 
 /**
- * Durata ordinaria della pubblicazione all'albo, in giorni interi.
+ * Durata ordinaria predefinita della pubblicazione all'albo, in giorni interi.
  */
 const CUSTOM_CONFIG_KERYX_DURATA_GIORNI = 15;
 
 /**
- * Durata massima ammessa per la pubblicazione all'albo, in giorni.
+ * Durata massima predefinita ammessa per la pubblicazione all'albo, in giorni.
  */
 const CUSTOM_CONFIG_KERYX_DURATA_MASSIMA_GIORNI = 60;
+
+/**
+ * Durata ordinaria della pubblicazione, dalla scheda "Albo online" di keryx.
+ */
+function _custom_config_keryx_durata_ordinaria(): int {
+  return (int) (\Drupal::config('custom_config_keryx.settings')->get('durata_ordinaria') ?: CUSTOM_CONFIG_KERYX_DURATA_GIORNI);
+}
+
+/**
+ * Durata massima della pubblicazione, dalla scheda "Albo online" di keryx.
+ */
+function _custom_config_keryx_durata_massima(): int {
+  return (int) (\Drupal::config('custom_config_keryx.settings')->get('durata_massima') ?: CUSTOM_CONFIG_KERYX_DURATA_MASSIMA_GIORNI);
+}
 
 /**
  * Scadenza della pubblicazione dopo il numero di giorni indicato.
@@ -157,8 +171,10 @@ function _custom_config_keryx_scadenza(int $giorni): DrupalDateTime {
  * themethla propone per i documenti una data di oblio a +10 anni, adatta ai
  * documenti in generale ma non agli atti dell'albo, che resterebbero
  * nell'albo online per anni. Se un atto dell'albo viene pubblicato dal form
- * senza data di oblio o con una durata oltre il massimo ammesso (60 giorni),
- * si applica la durata ordinaria di 15 giorni (Regolamento dell'albo, art. 5).
+ * senza data di oblio o con una durata oltre il massimo ammesso (60 giorni,
+ * modificabile), si applica la durata ordinaria (15 giorni, modificabile)
+ * (Regolamento dell'albo, art. 5; scheda "Albo online" delle impostazioni
+ * di keryx).
  *
  * Il controllo è solo nel form: le migrazioni importano le date originali.
  */
@@ -183,12 +199,12 @@ function _custom_config_keryx_durata_albo_builder($entity_type, NodeInterface $n
   $valore = $node->get('field_data_oblio')->value;
   if ($valore) {
     $oblio = new DrupalDateTime($valore, DateTimeItemInterface::STORAGE_TIMEZONE);
-    if ($oblio <= _custom_config_keryx_scadenza(CUSTOM_CONFIG_KERYX_DURATA_MASSIMA_GIORNI)) {
+    if ($oblio <= _custom_config_keryx_scadenza(_custom_config_keryx_durata_massima())) {
       return;
     }
   }
 
-  $scadenza = _custom_config_keryx_scadenza(CUSTOM_CONFIG_KERYX_DURATA_GIORNI);
+  $scadenza = _custom_config_keryx_scadenza(_custom_config_keryx_durata_ordinaria());
   $utc = clone $scadenza;
   $utc->setTimezone(new \DateTimeZone(DateTimeItemInterface::STORAGE_TIMEZONE));
   $node->set('field_data_oblio', $utc->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT));
@@ -198,8 +214,8 @@ function _custom_config_keryx_durata_albo_builder($entity_type, NodeInterface $n
     $form_state->set('custom_config_keryx_avviso_durata', TRUE);
     \Drupal::messenger()->addWarning(t('Durata non ammessa per l\'Albo online: data di fine pubblicazione impostata al @data (@giorni giorni, Regolamento dell\'albo art. 5). Per una durata diversa indicare una data entro @massimo giorni.', [
       '@data' => $scadenza->format('d/m/Y'),
-      '@giorni' => CUSTOM_CONFIG_KERYX_DURATA_GIORNI,
-      '@massimo' => CUSTOM_CONFIG_KERYX_DURATA_MASSIMA_GIORNI,
+      '@giorni' => _custom_config_keryx_durata_ordinaria(),
+      '@massimo' => _custom_config_keryx_durata_massima(),
     ]));
   }
 }
@@ -567,7 +583,7 @@ function _custom_config_keryx_tipologia(NodeInterface $node): ?string {
  * Una tipologia "solo Amministrazione Trasparente" richiede l'obbligo di
  * pubblicazione AT: senza, il documento finirebbe nell'Albo online
  * (Regolamento dell'albo, art. 4). Le tipologie sono configurate in
- * Configurazione > Ouitoulía > Keryx: regole di pubblicazione.
+ * Configurazione > Ouitoulía > Keryx - Banditore, scheda "Albo online".
  */
 function _custom_config_keryx_tipologia_validate(array &$form, FormStateInterface $form_state) {
   /** @var \Drupal\node\NodeInterface $node */
@@ -759,4 +775,37 @@ function custom_config_keryx_node_access(NodeInterface $node, $operation, Accoun
   return AccessResult::allowedIf($atto_albo && $account->hasPermission('access albo storico'))
     ->cachePerPermissions()
     ->addCacheableDependency($node);
+}
+
+/**
+ * Implements hook_node_access_records_alter().
+ *
+ * Il modulo custom_config dà ai ruoli redazionali il permesso "view all
+ * unpublished content", che apre tutti i contenuti non pubblicati (realm
+ * custom_config_non_pubblicati). Gli atti dell'Albo online non pubblicati,
+ * cioè scaduti o non pubblicabili come i contratti individuali del personale,
+ * contengono dati personali e devono restare consultabili solo dai
+ * responsabili della pubblicazione, con il permesso "access albo storico"
+ * (Regolamento dell'albo, artt. 7 e 9; Garante, Linee guida n. 243/2014):
+ * per questi documenti il realm viene tolto. Stessa regola di
+ * custom_config_keryx_node_access(): documento non pubblicato con numero di
+ * protocollo. Chi ha creato l'atto lo vede comunque con "view own unpublished
+ * content".
+ */
+function custom_config_keryx_node_access_records_alter(array &$grants, NodeInterface $node) {
+  if (!defined('CUSTOM_CONFIG_REALM_NON_PUBBLICATI') || $node->bundle() !== 'documento' || $node->isPublished()
+    || !$node->hasField('field_protocollo') || $node->get('field_protocollo')->isEmpty()) {
+    return;
+  }
+  $grants = array_filter($grants, fn($grant) => $grant['realm'] !== CUSTOM_CONFIG_REALM_NON_PUBBLICATI);
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for keryx_admin_settings.
+ *
+ * Scheda "Albo online" delle impostazioni di keryx: regole di pubblicazione,
+ * durata e responsabili (vedi AlboSettingsAlter).
+ */
+function custom_config_keryx_form_keryx_admin_settings_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  \Drupal\custom_config_keryx\Form\AlboSettingsAlter::alter($form, $form_state);
 }

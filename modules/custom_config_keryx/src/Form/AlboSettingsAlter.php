@@ -1,0 +1,201 @@
+<?php
+
+namespace Drupal\custom_config_keryx\Form;
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
+use Drupal\user\Entity\Role;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+
+/**
+ * Scheda "Albo online" della pagina delle impostazioni di keryx.
+ *
+ * keryx (Configurazione > Ouitoulía > Keryx - Banditore) prevede una scheda
+ * "Albo online" vuota: qui la si riempie senza modificare keryx, con
+ * - le regole di pubblicazione per tipologia (Regolamento dell'albo, art. 4);
+ * - la durata della pubblicazione (art. 5);
+ * - i ruoli dei responsabili della pubblicazione (albo storico e
+ *   annullamento, artt. 8 e 9).
+ *
+ * Corregge anche il salvataggio di keryx, che scrive il valore di "Gestione
+ * automatica dei tassi di assenza" nel codice AUSA.
+ */
+class AlboSettingsAlter {
+
+  /**
+   * Configurazione del sottomodulo.
+   */
+  const SETTINGS = 'custom_config_keryx.settings';
+
+  /**
+   * Vocabolario delle tipologie di documento.
+   */
+  const VOCABOLARIO = 'tipologia_documenti';
+
+  /**
+   * Permessi dei responsabili della pubblicazione, con la loro etichetta.
+   */
+  const PERMESSI = [
+    'access albo storico' => 'Consultare l\'albo storico',
+    'annulla atti albo' => 'Annullare atti dell\'Albo online',
+  ];
+
+  /**
+   * Aggiunge i campi alla scheda "Albo online" del form di keryx.
+   */
+  public static function alter(array &$form, FormStateInterface $form_state): void {
+    $config = \Drupal::config(static::SETTINGS);
+    $opzioni = static::tipologie();
+
+    if (!isset($form['albo'])) {
+      $form['albo'] = [
+        '#type' => 'details',
+        '#title' => t('Albo online'),
+        '#group' => 'keryx',
+      ];
+    }
+    $albo = &$form['albo'];
+    $albo['#description'] = t('Impostazioni dell\'Albo online, secondo il Regolamento dell\'albo.');
+
+    $albo['regole'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Regole di pubblicazione per tipologia (art. 4)'),
+      '#description' => t('Regole applicate al salvataggio dei documenti. Le tipologie non più presenti nel vocabolario vengono ignorate.'),
+    ];
+    $albo['regole']['tipologie_solo_at'] = [
+      '#type' => 'checkboxes',
+      '#title' => t('Solo in Amministrazione Trasparente'),
+      '#description' => t('Un documento con queste tipologie deve indicare l\'obbligo di pubblicazione di Amministrazione Trasparente: non va all\'Albo online (es. determine a contrarre, contratti di appalto, bilanci, contrattazione integrativa, regolamenti).'),
+      '#options' => $opzioni,
+      '#default_value' => array_values(array_intersect($config->get('tipologie_solo_at') ?? [], $opzioni)),
+    ];
+    $albo['regole']['tipologie_non_pubblicabili'] = [
+      '#type' => 'checkboxes',
+      '#title' => t('Non pubblicabili'),
+      '#description' => t('Documenti con dati personali che nessuna norma impone di pubblicare (es. contratti individuali e incarichi nominativi del personale): si possono salvare solo come non pubblicati e restano nell\'albo storico riservato.'),
+      '#options' => $opzioni,
+      '#default_value' => array_values(array_intersect($config->get('tipologie_non_pubblicabili') ?? [], $opzioni)),
+    ];
+
+    $albo['durata'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Durata della pubblicazione (art. 5)'),
+      '#description' => t('Giorni interi e consecutivi dal giorno successivo alla pubblicazione; se l\'ultimo giorno è festivo la scadenza slitta al primo giorno lavorativo. Si applicano agli atti pubblicati dal form, non a quelli migrati.'),
+    ];
+    $albo['durata']['durata_ordinaria'] = [
+      '#type' => 'number',
+      '#title' => t('Durata ordinaria, in giorni'),
+      '#description' => t('Applicata quando l\'atto non ha una data di fine pubblicazione o ne ha una oltre la durata massima.'),
+      '#min' => 1,
+      '#required' => TRUE,
+      '#default_value' => _custom_config_keryx_durata_ordinaria(),
+    ];
+    $albo['durata']['durata_massima'] = [
+      '#type' => 'number',
+      '#title' => t('Durata massima, in giorni'),
+      '#description' => t('Una data di fine pubblicazione entro questo limite viene accettata così com\'è.'),
+      '#min' => 1,
+      '#required' => TRUE,
+      '#default_value' => _custom_config_keryx_durata_massima(),
+    ];
+
+    $ruoli = [];
+    foreach (Role::loadMultiple() as $ruolo) {
+      if (!$ruolo->isAdmin() && !in_array($ruolo->id(), ['anonymous', 'authenticated'], TRUE)) {
+        $ruoli[$ruolo->id()] = $ruolo->label();
+      }
+    }
+    $albo['responsabili'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Responsabili della pubblicazione (artt. 8 e 9)'),
+      '#description' => t('Ruoli che consultano l\'albo storico (atti scaduti e non pubblicabili, con dati personali) e che annullano gli atti. Gli altri ruoli, redazione compresa, non vedono gli atti non pubblicati. L\'amministratore ha già tutti i permessi.'),
+      '#access' => \Drupal::currentUser()->hasPermission('administer permissions'),
+    ];
+    foreach (static::PERMESSI as $permesso => $etichetta) {
+      $albo['responsabili'][static::chiave($permesso)] = [
+        '#type' => 'checkboxes',
+        '#title' => t($etichetta),
+        '#options' => $ruoli,
+        '#default_value' => array_keys(array_filter($ruoli, fn($id) => Role::load($id)->hasPermission($permesso), ARRAY_FILTER_USE_KEY)),
+      ];
+    }
+
+    $form['#validate'][] = [static::class, 'validate'];
+    // Dopo il salvataggio di keryx, per correggerne il codice AUSA.
+    $form['#submit'][] = [static::class, 'submit'];
+  }
+
+  /**
+   * Validazione della scheda "Albo online".
+   */
+  public static function validate(array &$form, FormStateInterface $form_state): void {
+    $doppie = array_intersect(array_filter($form_state->getValue('tipologie_solo_at') ?? []), array_filter($form_state->getValue('tipologie_non_pubblicabili') ?? []));
+    if ($doppie) {
+      $form_state->setErrorByName('tipologie_non_pubblicabili', t('Una tipologia non può essere in entrambi gli elenchi: @tipologie.', ['@tipologie' => implode(', ', $doppie)]));
+    }
+    if ((int) $form_state->getValue('durata_massima') < (int) $form_state->getValue('durata_ordinaria')) {
+      $form_state->setErrorByName('durata_massima', t('La durata massima non può essere inferiore alla durata ordinaria.'));
+    }
+  }
+
+  /**
+   * Salvataggio della scheda "Albo online" e correzione di keryx.settings.
+   */
+  public static function submit(array &$form, FormStateInterface $form_state): void {
+    \Drupal::configFactory()->getEditable(static::SETTINGS)
+      ->set('tipologie_solo_at', array_values(array_filter($form_state->getValue('tipologie_solo_at'))))
+      ->set('tipologie_non_pubblicabili', array_values(array_filter($form_state->getValue('tipologie_non_pubblicabili'))))
+      ->set('durata_ordinaria', (int) $form_state->getValue('durata_ordinaria'))
+      ->set('durata_massima', (int) $form_state->getValue('durata_massima'))
+      ->save();
+
+    // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA
+    // e non salva il flag: si rimettono i due valori al loro posto.
+    \Drupal::configFactory()->getEditable('keryx.settings')
+      ->set('codice_ausa', trim((string) $form_state->getValue('codice_ausa')))
+      ->set('tassi_assenza_trimestrali_auto', (int) $form_state->getValue('tassi_assenza_trimestrali_auto'))
+      ->save();
+
+    if (isset($form['albo']['responsabili']) && $form['albo']['responsabili']['#access']) {
+      foreach (array_keys(static::PERMESSI) as $permesso) {
+        $scelti = array_filter($form_state->getValue(static::chiave($permesso)) ?? []);
+        foreach (array_keys($form['albo']['responsabili'][static::chiave($permesso)]['#options']) as $ruolo) {
+          isset($scelti[$ruolo])
+            ? user_role_grant_permissions($ruolo, [$permesso])
+            : user_role_revoke_permissions($ruolo, [$permesso]);
+        }
+      }
+    }
+  }
+
+  /**
+   * Vecchia pagina delle regole: rimanda alla scheda di keryx.
+   */
+  public static function redirect(): RedirectResponse {
+    return new RedirectResponse(Url::fromRoute('keryx.settings')->toString());
+  }
+
+  /**
+   * Nomi delle tipologie di documento, indicizzati per nome.
+   *
+   * Le tipologie sono salvate per nome: gli ID dei termini cambiano da un
+   * sito all'altro, i nomi della distribuzione no.
+   */
+  public static function tipologie(): array {
+    $nomi = \Drupal::database()->select('taxonomy_term_field_data', 't')
+      ->fields('t', ['name'])
+      ->condition('t.vid', static::VOCABOLARIO)
+      ->orderBy('t.name')
+      ->execute()
+      ->fetchCol();
+    return $nomi ? array_combine($nomi, $nomi) : [];
+  }
+
+  /**
+   * Nome dell'elemento del form per un permesso.
+   */
+  protected static function chiave(string $permesso): string {
+    return 'ruoli_' . str_replace(' ', '_', $permesso);
+  }
+
+}

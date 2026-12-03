@@ -15,7 +15,7 @@ custom_config_keryx.annulla_atto:
 custom_config_keryx.regole_pubblicazione:
   path: '/admin/config/ouitoulia/keryx/regole'
   defaults:
-    _form: '\Drupal\custom_config_keryx\Form\RegolePubblicazioneForm'
-    _title: 'Keryx: regole di pubblicazione'
+    # Le regole sono nella scheda "Albo online" delle impostazioni di keryx.
+    _controller: '\Drupal\custom_config_keryx\Form\AlboSettingsAlter::redirect'
   requirements:
     _permission: 'administer site configuration'

@@ -1,6 +1,6 @@
 custom_config_keryx.settings:
   type: config_object
-  label: 'Keryx: regole di pubblicazione'
+  label: 'Keryx: impostazioni dell''Albo online'
   mapping:
     tipologie_solo_at:
       type: sequence
@@ -14,3 +14,9 @@ custom_config_keryx.settings:
       sequence:
         type: string
         label: 'Nome della tipologia'
+    durata_ordinaria:
+      type: integer
+      label: 'Durata ordinaria della pubblicazione all''albo, in giorni'
+    durata_massima:
+      type: integer
+      label: 'Durata massima della pubblicazione all''albo, in giorni'

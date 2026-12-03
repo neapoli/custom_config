@@ -68,7 +68,7 @@ function custom_config_keryx_update_10003() {
     return (string) t('Regole di pubblicazione già configurate.');
   }
   $config->setData(['tipologie_solo_at' => [], 'tipologie_non_pubblicabili' => []])->save();
-  return (string) t('Creata la configurazione delle regole di pubblicazione: compilarla in Configurazione > Ouitoulía > Keryx: regole di pubblicazione.');
+  return (string) t('Creata la configurazione delle regole di pubblicazione: compilarla in Configurazione > Ouitoulía > Keryx - Banditore, scheda Albo online.');
 }
 
 /**
@@ -281,4 +281,25 @@ function _custom_config_keryx_blocchi_at_tema() {
   }
   \Drupal::logger('custom_config_keryx')->notice('Blocchi dell\'Amministrazione Trasparente posizionati nel tema @tema: @ids.', ['@tema' => $tema, '@ids' => implode(', ', $creati)]);
   return (string) t('Blocchi dell\'Amministrazione Trasparente posizionati nel tema @tema: @ids.', ['@tema' => $tema, '@ids' => implode(', ', $creati)]);
+}
+
+/**
+ * Atti non pubblicati riservati ai responsabili; durata nelle impostazioni.
+ *
+ * - Toglie agli atti dell'albo scaduti o non pubblicabili l'accesso dato ai
+ *   ruoli redazionali dal permesso "view all unpublished content" di
+ *   custom_config (vedi custom_config_keryx_node_access_records_alter()).
+ * - Durata della pubblicazione modificabile nella scheda "Albo online" delle
+ *   impostazioni di keryx: si salvano i valori predefiniti (15 e 60 giorni).
+ */
+function custom_config_keryx_update_10007() {
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  foreach (['durata_ordinaria' => CUSTOM_CONFIG_KERYX_DURATA_GIORNI, 'durata_massima' => CUSTOM_CONFIG_KERYX_DURATA_MASSIMA_GIORNI] as $chiave => $giorni) {
+    if ($config->get($chiave) === NULL) {
+      $config->set($chiave, $giorni);
+    }
+  }
+  $config->save();
+  node_access_rebuild();
+  return (string) t('Permessi dei contenuti ricostruiti: gli atti dell\'Albo online non pubblicati sono visibili solo con "Consultare l\'albo storico". Durata della pubblicazione nella scheda Albo online delle impostazioni di keryx.');
 }
