@@ -204,3 +204,47 @@ function _custom_config_apply_configs($cartella, $modulo = 'custom_config') {
 
   return $applicate;
 }
+
+/**
+ * Realm dei permessi di accesso ai contenuti non pubblicati.
+ */
+const CUSTOM_CONFIG_REALM_NON_PUBBLICATI = 'custom_config_non_pubblicati';
+
+/**
+ * Implements hook_node_access_records().
+ *
+ * tac_lite dà i permessi per Destinatari solo ai contenuti pubblicati
+ * (unpublished: 0 in tac_lite.settings): così una circolare spubblicata, per
+ * esempio dallo scheduler dopo 5 anni, non resta visibile agli anonimi solo
+ * perché tra i destinatari ci sono i Genitori, e con lei i suoi allegati
+ * privati, che Drupal serve solo a chi può vedere il contenuto.
+ * I contenuti non pubblicati restano visibili a chi ha il permesso "view all
+ * unpublished content" (ruoli redazionali), che il core non offre: "view own
+ * unpublished content" vale solo per i propri contenuti e "bypass node
+ * access" darebbe anche modifica e cancellazione di tutto.
+ * Si usa una grant e non hook_node_access() perché valga anche negli elenchi
+ * (viste con node_access), non solo sulla pagina del contenuto.
+ */
+function custom_config_node_access_records(\Drupal\node\NodeInterface $node) {
+  if ($node->isPublished()) {
+    return [];
+  }
+  return [[
+    'realm' => CUSTOM_CONFIG_REALM_NON_PUBBLICATI,
+    'gid' => 1,
+    'grant_view' => 1,
+    'grant_update' => 0,
+    'grant_delete' => 0,
+    'priority' => 0,
+  ]];
+}
+
+/**
+ * Implements hook_node_grants().
+ */
+function custom_config_node_grants(\Drupal\Core\Session\AccountInterface $account, $operation) {
+  if ($operation === 'view' && $account->hasPermission('view all unpublished content')) {
+    return [CUSTOM_CONFIG_REALM_NON_PUBBLICATI => [1]];
+  }
+  return [];
+}

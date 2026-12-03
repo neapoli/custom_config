@@ -26,6 +26,17 @@ const CUSTOM_CONFIG_MENU_LINK_URIS = [
 ];
 
 /**
+ * Ruoli redazionali che vedono tutti i contenuti non pubblicati.
+ */
+const CUSTOM_CONFIG_RUOLI_NON_PUBBLICATI = [
+  'amministrazione_sito',
+  'capo_redattore',
+  'redattore',
+  'dirigente_scolastico',
+  'direttore_amministrativo_dsga_',
+];
+
+/**
  * Implements hook_install().
  */
 function custom_config_install() {
@@ -34,6 +45,7 @@ function custom_config_install() {
   _custom_config_apply_configs('optional');
   _custom_config_apply_configs('update');
   _custom_config_delete_manual_menu_links();
+  _custom_config_permesso_non_pubblicati();
 }
 
 /**
@@ -87,4 +99,45 @@ function custom_config_update_10001() {
   return $deleted
     ? t('Voci di menù aggiunte; rimosse @count voci duplicate create manualmente.', ['@count' => $deleted])
     : t('Voci di menù aggiunte al menù "Azioni principali".');
+}
+
+/**
+ * Dà ai ruoli redazionali presenti il permesso sui contenuti non pubblicati.
+ *
+ * @return string[]
+ *   I ruoli a cui è stato dato il permesso.
+ */
+function _custom_config_permesso_non_pubblicati() {
+  $ruoli = [];
+  foreach (\Drupal\user\Entity\Role::loadMultiple(CUSTOM_CONFIG_RUOLI_NON_PUBBLICATI) as $ruolo) {
+    $ruolo->grantPermission('view all unpublished content')->save();
+    $ruoli[] = $ruolo->label();
+  }
+  return $ruoli;
+}
+
+/**
+ * Contenuti non pubblicati non più visibili per Destinatari.
+ *
+ * tac_lite dava i permessi per Destinatari anche ai contenuti non pubblicati:
+ * una circolare spubblicata destinata ai Genitori restava visibile agli
+ * anonimi, allegati privati compresi. Ora vale solo per i pubblicati; i non
+ * pubblicati li vedono i ruoli redazionali con il nuovo permesso.
+ */
+function custom_config_update_10002() {
+  $config = \Drupal::configFactory()->getEditable('tac_lite.settings');
+  $schemi = (int) $config->get('tac_lite_schemes');
+  for ($i = 1; $i <= $schemi; $i++) {
+    if ($config->get("tac_lite_config_scheme_$i") !== NULL) {
+      $config->set("tac_lite_config_scheme_$i.unpublished", 0);
+    }
+  }
+  $config->save();
+
+  $ruoli = _custom_config_permesso_non_pubblicati();
+
+  // Riscrive le grant di tutti i contenuti con le nuove regole.
+  node_access_rebuild();
+
+  return t('tac_lite: permessi per Destinatari solo sui contenuti pubblicati. Permesso "Vedere tutti i contenuti non pubblicati" dato a: @ruoli. Permessi di accesso ai contenuti ricostruiti.', ['@ruoli' => implode(', ', $ruoli) ?: '-']);
 }

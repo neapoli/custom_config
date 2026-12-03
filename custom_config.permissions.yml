@@ -1,0 +1,4 @@
+view all unpublished content:
+  title: 'Vedere tutti i contenuti non pubblicati'
+  description: 'Bozze, contenuti spubblicati dallo scheduler e scaduti, di qualunque autore e per qualunque destinatario. Da dare solo ai ruoli redazionali.'
+  restrict access: true
