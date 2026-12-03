@@ -330,10 +330,11 @@ function custom_config_keryx_theme($existing, $type, $theme, $path) {
  * Implements hook_views_pre_view().
  *
  * L'Albo online di keryx elenca tutti i documenti pubblicati non scaduti:
- * vi entrerebbero anche i documenti di Amministrazione Trasparente, che non
- * sono atti di pubblicità legale. Si aggiunge il filtro "senza obbligo di
- * pubblicazione" (stessa regola di _custom_config_keryx_is_atto_albo()), senza
- * modificare la vista di keryx. L'albo storico ha lo stesso filtro nella sua
+ * vi entrerebbero anche i documenti di Amministrazione Trasparente e gli altri
+ * documenti del sito, che non sono atti di pubblicità legale. Si aggiungono i
+ * filtri "senza obbligo di pubblicazione" e "con numero di protocollo"
+ * (stessa regola di _custom_config_keryx_is_atto_albo()), senza modificare la
+ * vista di keryx. L'albo storico ha lo stesso filtro nella sua
  * configurazione.
  */
 function custom_config_keryx_views_pre_view(\Drupal\views\ViewExecutable $view, $display_id, array &$args) {
@@ -349,6 +350,13 @@ function custom_config_keryx_views_pre_view(\Drupal\views\ViewExecutable $view, 
     'plugin_id' => 'taxonomy_index_tid',
     'vid' => 'obblighi_di_pubblicazione',
   ], 'custom_config_keryx_solo_albo');
+  // Solo gli atti con numero di protocollo: gli altri documenti pubblicati
+  // (es. informative privacy, regolamenti, documenti didattici) non sono atti
+  // di pubblicità legale e non vanno nell'albo (L. 69/2009 art. 32).
+  $view->addHandler($display_id, 'filter', 'node__field_protocollo', 'field_protocollo_value', [
+    'operator' => 'not empty',
+    'plugin_id' => 'string',
+  ], 'custom_config_keryx_solo_protocollati');
 }
 
 /**
