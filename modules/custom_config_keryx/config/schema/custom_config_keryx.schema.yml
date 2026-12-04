@@ -20,3 +20,15 @@ custom_config_keryx.settings:
     durata_massima:
       type: integer
       label: 'Durata massima della pubblicazione all''albo, in giorni'
+    art13_organi:
+      type: sequence
+      label: 'Strutture organizzative: organi dello schema ANAC art. 13'
+      sequence:
+        type: integer
+        label: 'Nid della struttura'
+    art13_uffici:
+      type: sequence
+      label: 'Strutture organizzative: uffici dello schema ANAC art. 13'
+      sequence:
+        type: integer
+        label: 'Nid della struttura'

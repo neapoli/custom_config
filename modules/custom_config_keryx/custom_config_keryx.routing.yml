@@ -19,3 +19,12 @@ custom_config_keryx.regole_pubblicazione:
     _controller: '\Drupal\custom_config_keryx\Form\AlboSettingsAlter::redirect'
   requirements:
     _permission: 'administer site configuration'
+
+# Amministrazione Trasparente: dati strutturati dell'art. 13 (CSV e JSON schema ANAC).
+custom_config_keryx.dati_art13:
+  path: '/at-dati-strutturati/art13/{formato}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::art13'
+  requirements:
+    _permission: 'access content'
+    formato: 'csv|json-anac'

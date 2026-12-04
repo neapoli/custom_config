@@ -130,6 +130,28 @@ class AlboSettingsAlter {
       ];
     }
 
+    // Scheda Amministrazione Trasparente: organi e uffici dello schema ANAC art. 13.
+    if (isset($form['at'])) {
+      $strutture = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::opzioniStrutture();
+      $form['at']['art13'] = [
+        '#type' => 'fieldset',
+        '#title' => t('Articolazione degli uffici (schema ANAC art. 13)'),
+        '#description' => t('Strutture organizzative da cui si ricavano la pagina "Articolazione degli uffici" e i dati CSV e JSON (delibera ANAC 495/2024). Se non si sceglie nulla: Consiglio di istituto, Giunta e Dirigenza come organi; strutture di tipo Dirigenza scolastica e Segreteria come uffici. Competenze: campo "Competenze (Amministrazione Trasparente)" della struttura.'),
+      ];
+      $form['at']['art13']['art13_organi'] = [
+        '#type' => 'checkboxes',
+        '#title' => t('Organi di indirizzo e di amministrazione e gestione'),
+        '#options' => $strutture,
+        '#default_value' => $config->get('art13_organi') ?? [],
+      ];
+      $form['at']['art13']['art13_uffici'] = [
+        '#type' => 'checkboxes',
+        '#title' => t('Uffici'),
+        '#options' => $strutture,
+        '#default_value' => $config->get('art13_uffici') ?? [],
+      ];
+    }
+
     $form['#validate'][] = [static::class, 'validate'];
     // Dopo il salvataggio di keryx, per correggerne il codice AUSA.
     $form['#submit'][] = [static::class, 'submit'];
@@ -163,6 +185,8 @@ class AlboSettingsAlter {
       ->set('tipologie_non_pubblicabili', array_values(array_filter($form_state->getValue('tipologie_non_pubblicabili'))))
       ->set('durata_ordinaria', (int) $form_state->getValue('durata_ordinaria'))
       ->set('durata_massima', (int) $form_state->getValue('durata_massima'))
+      ->set('art13_organi', array_map('intval', array_values(array_filter($form_state->getValue('art13_organi') ?? []))))
+      ->set('art13_uffici', array_map('intval', array_values(array_filter($form_state->getValue('art13_uffici') ?? []))))
       ->save();
 
     // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA
