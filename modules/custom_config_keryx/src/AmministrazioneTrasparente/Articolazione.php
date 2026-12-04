@@ -249,7 +249,13 @@ class Articolazione {
     foreach ($dati['organi'] as $o) {
       $t1 .= '<tr><td>' . $e($o['denominazione']) . '</td><td>' . $e($o['competenze']) . '</td></tr>';
       foreach ($o['uffici'] as $u) {
-        $t2 .= '<tr><td><a href="' . $e($u['url']) . '">' . $e($u['denominazione']) . '</a></td><td>' . $e($u['tipologia']) . '</td><td>' . $e($u['competenze']) . '</td><td>' . $e($u['nominativo']) . '</td><td>' . $e($u['qualifica']) . '</td><td>' . $e($u['contatti']['recapitoTelefonico'] ?? '') . '</td><td>' . $mail($u['contatti']['postaElettronicaOrdinaria'] ?? '') . '</td><td>' . $mail($u['contatti']['postaElettronicaCertificata'] ?? '') . '</td></tr>';
+        $c = $u['contatti'];
+        $contatti = array_filter([
+          !empty($c['recapitoTelefonico']) ? 'Tel. <a href="tel:' . $e($c['recapitoTelefonico']) . '">' . $e($c['recapitoTelefonico']) . '</a>' : '',
+          !empty($c['postaElettronicaOrdinaria']) ? 'E-mail ' . $mail($c['postaElettronicaOrdinaria']) : '',
+          !empty($c['postaElettronicaCertificata']) ? 'PEC ' . $mail($c['postaElettronicaCertificata']) : '',
+        ]);
+        $t2 .= '<tr><td><a href="' . $e($u['url']) . '">' . $e($u['denominazione']) . '</a></td><td>' . $e($u['competenze']) . '</td><td>' . $e($u['nominativo']) . '</td><td>' . implode('<br>', $contatti) . '</td></tr>';
       }
     }
 
@@ -261,7 +267,7 @@ class Articolazione {
       . '<h3 class="h5 mt-4">Organi di indirizzo e di amministrazione e gestione</h3>'
       . '<div class="table-responsive"><table class="table table-striped"><caption>Organi e competenze (art. 13, c. 1, lett. a)</caption><thead><tr><th scope="col">Organo</th><th scope="col">Competenze</th></tr></thead><tbody>' . $t1 . '</tbody></table></div>'
       . '<h3 class="h5 mt-4">Articolazione degli uffici</h3>'
-      . '<div class="table-responsive"><table class="table table-striped"><caption>Uffici, competenze, responsabili e recapiti (art. 13, c. 1, lett. b e d)</caption><thead><tr><th scope="col">Ufficio</th><th scope="col">Tipologia</th><th scope="col">Competenze</th><th scope="col">Responsabile</th><th scope="col">Qualifica</th><th scope="col">Telefono</th><th scope="col">Posta elettronica</th><th scope="col">PEC</th></tr></thead><tbody>' . $t2 . '</tbody></table></div>'
+      . '<div class="table-responsive"><table class="table table-striped"><caption>Uffici, competenze, responsabili e recapiti (art. 13, c. 1, lett. b e d)</caption><thead><tr><th scope="col">Ufficio</th><th scope="col">Competenze</th><th scope="col">Responsabile</th><th scope="col">Contatti</th></tr></thead><tbody>' . $t2 . '</tbody></table></div>'
       . '</div>';
 
     $build = ['#markup' => $markup, '#weight' => 50];
