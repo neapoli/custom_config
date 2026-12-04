@@ -197,6 +197,9 @@ class AlboSettingsAlter {
       // Consulenti e collaboratori: incarichi e attestazioni da PerlaPA.
       $form['at']['perlapa'] = static::perlaPa($config);
 
+      // Performance: premi per anno scolastico (art. 20).
+      $form['at']['premi'] = static::premi($config);
+
       // Organi e uffici previsti dalla norma che mancano tra le strutture organizzative.
       $mancanti = Organigramma::mancanti();
       if ($mancanti) {
@@ -289,6 +292,79 @@ class AlboSettingsAlter {
   }
 
   /**
+   * Riquadro "Performance: premi (art. 20)".
+   */
+  protected static function premi($config): array {
+    $righe = $config->get('premi_art20') ?? [];
+    $riquadro = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => t('Performance: premi (art. 20) – @n anni scolastici', ['@n' => count($righe)]),
+      '#description' => t('Dati delle pagine "Ammontare complessivo dei premi" e "Dati relativi ai premi" (D.Lgs. 33/2013, art. 20): per ogni anno scolastico le risorse previste (Fondo dell\'istituzione scolastica e altri compensi del MOF stanziati) e i premi effettivamente distribuiti al personale docente e ATA, al lordo dipendente, dai prospetti della scuola. Importi in euro, es. 71679,89. Lasciare vuoto un dato non ancora disponibile; per togliere un anno svuotarne la riga. I documenti (determinazione del MOF, prospetti) si pubblicano come documenti con l\'obbligo "Ammontare complessivo dei premi".'),
+    ];
+    $riquadro['premi_usr_url'] = [
+      '#type' => 'url',
+      '#title' => t('Premi dei dirigenti scolastici: pagina dell\'Ufficio scolastico regionale'),
+      '#default_value' => $config->get('premi_usr_url') ?? '',
+      '#maxlength' => 2048,
+    ];
+    $riquadro['premi_art20'] = [
+      '#type' => 'table',
+      '#tree' => TRUE,
+      '#header' => [t('Anno scolastico'), t('Risorse previste'), t('Distribuiti docenti'), t('Distribuiti ATA'), t('Nota (fonte)')],
+    ];
+    $f = fn($v) => $v === NULL || $v === '' ? '' : number_format((float) $v, 2, ',', '');
+    foreach (array_merge($righe, [[], []]) as $i => $r) {
+      $riquadro['premi_art20'][$i]['anno'] = ['#type' => 'textfield', '#size' => 10, '#maxlength' => 9, '#default_value' => $r['anno'] ?? '', '#attributes' => ['placeholder' => '2024/2025'], '#title' => t('Anno scolastico'), '#title_display' => 'invisible'];
+      foreach (['previste' => t('Risorse previste'), 'docenti' => t('Distribuiti docenti'), 'ata' => t('Distribuiti ATA')] as $k => $titolo) {
+        $riquadro['premi_art20'][$i][$k] = ['#type' => 'textfield', '#size' => 12, '#default_value' => $f($r[$k] ?? NULL), '#title' => $titolo, '#title_display' => 'invisible'];
+      }
+      $riquadro['premi_art20'][$i]['nota'] = ['#type' => 'textfield', '#size' => 40, '#maxlength' => 500, '#default_value' => $r['nota'] ?? '', '#title' => t('Nota'), '#title_display' => 'invisible'];
+    }
+    return $riquadro;
+  }
+
+  /**
+   * Importo inserito (es. "71.679,89", "71679,89", "71679.89") come numero, o NULL.
+   */
+  protected static function importo($v): ?float {
+    $v = trim(str_replace(['€', ' ', "\u{00A0}"], '', (string) $v));
+    if ($v === '') {
+      return NULL;
+    }
+    if (str_contains($v, ',')) {
+      $v = str_replace(['.', ','], ['', '.'], $v);
+    }
+    return is_numeric($v) ? round((float) $v, 2) : NAN;
+  }
+
+  /**
+   * Righe dei premi inserite nel form, valide e ordinate (dalla più recente).
+   */
+  protected static function righePremi(FormStateInterface $form_state, bool $errori = FALSE): array {
+    $righe = [];
+    foreach ($form_state->getValue('premi_art20') ?? [] as $i => $r) {
+      $anno = trim((string) ($r['anno'] ?? ''));
+      if ($anno === '' && trim(implode('', array_map('strval', $r))) === '') {
+        continue;
+      }
+      $riga = ['anno' => $anno, 'nota' => trim((string) ($r['nota'] ?? ''))];
+      if ($errori && (!preg_match('/^(\d{4})\/(\d{4})$/', $anno, $m) || (int) $m[2] !== (int) $m[1] + 1)) {
+        $form_state->setErrorByName("premi_art20][$i][anno", t('Anno scolastico non valido: @a (es. 2024/2025).', ['@a' => $anno]));
+      }
+      foreach (['previste', 'docenti', 'ata'] as $k) {
+        $riga[$k] = static::importo($r[$k] ?? '');
+        if ($errori && is_float($riga[$k]) && is_nan($riga[$k])) {
+          $form_state->setErrorByName("premi_art20][$i][$k", t('Importo non valido per l\'anno @a.', ['@a' => $anno]));
+        }
+      }
+      $righe[] = ['anno' => $riga['anno'], 'previste' => $riga['previste'], 'docenti' => $riga['docenti'], 'ata' => $riga['ata'], 'nota' => $riga['nota']];
+    }
+    usort($righe, fn($a, $b) => strcmp($b['anno'], $a['anno']));
+    return $righe;
+  }
+
+  /**
    * Pulsante "Allinea ora con PerlaPA".
    */
   public static function allineaPerlaPa(array &$form, FormStateInterface $form_state): void {
@@ -315,6 +391,12 @@ class AlboSettingsAlter {
       $url = trim((string) $form_state->getValue($campo));
       if ($url !== '' && !UrlHelper::isValid($url, TRUE)) {
         $form_state->setErrorByName($campo, t('Indirizzo non valido: inserire l\'indirizzo completo, che inizia con https://.'));
+      }
+    }
+    if ($form_state->hasValue('premi_art20')) {
+      $anni = array_column(static::righePremi($form_state, TRUE), 'anno');
+      if (count($anni) !== count(array_unique($anni))) {
+        $form_state->setErrorByName('premi_art20', t('Ogni anno scolastico va inserito una sola volta.'));
       }
     }
     $bandi = array_filter($form_state->getValue('tipologie_bandi_concorso') ?? []);
@@ -345,6 +427,8 @@ class AlboSettingsAlter {
       ->set('art13_uffici', array_map('intval', array_values(array_filter($form_state->getValue('art13_uffici') ?? []))))
       ->set('organigramma_strutture', array_map('intval', array_values(array_filter($form_state->getValue('organigramma_strutture') ?? []))))
       ->set('perlapa_attestazioni', (bool) $form_state->getValue('perlapa_attestazioni'))
+      ->set('premi_art20', $form_state->hasValue('premi_art20') ? static::righePremi($form_state) : (\Drupal::config(static::SETTINGS)->get('premi_art20') ?? []))
+      ->set('premi_usr_url', trim((string) $form_state->getValue('premi_usr_url')))
       ->save();
 
     // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA

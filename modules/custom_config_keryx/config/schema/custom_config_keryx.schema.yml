@@ -47,3 +47,30 @@ custom_config_keryx.settings:
       sequence:
         type: string
         label: 'Nome della tipologia'
+    premi_art20:
+      type: sequence
+      label: 'Premi collegati alla performance (art. 20 D.Lgs. 33/2013), per anno scolastico'
+      sequence:
+        type: mapping
+        mapping:
+          anno:
+            type: string
+            label: 'Anno scolastico (es. 2024/2025)'
+          previste:
+            type: float
+            nullable: true
+            label: 'Risorse previste (stanziate), lordo dipendente'
+          docenti:
+            type: float
+            nullable: true
+            label: 'Premi distribuiti al personale docente'
+          ata:
+            type: float
+            nullable: true
+            label: 'Premi distribuiti al personale ATA'
+          nota:
+            type: string
+            label: 'Nota (fonte del dato)'
+    premi_usr_url:
+      type: string
+      label: 'Collegamento ai premi dei dirigenti scolastici pubblicati dall''USR'

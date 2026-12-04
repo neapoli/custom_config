@@ -452,6 +452,12 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('perlapa_attestazioni') === NULL) {
     $config->set('perlapa_attestazioni', FALSE);
   }
+  if ($config->get('premi_art20') === NULL) {
+    $config->set('premi_art20', []);
+  }
+  if ($config->get('premi_usr_url') === NULL) {
+    $config->set('premi_usr_url', '');
+  }
   $config->save();
   return (string) t('Articolazione degli uffici: peso del modulo impostato a 1 (dopo keryx).');
 }
@@ -501,4 +507,12 @@ function custom_config_keryx_update_10013() {
     $config->set('tipologie_bandi_concorso', CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO)->save();
   }
   return $esito . ' ' . t('Bandi di concorso: avvisi di selezione del personale e graduatorie finali delle selezioni restano pubblicati cinque anni (D.Lgs. 33/2013, artt. 8 e 19).');
+}
+
+/**
+ * Performance: dati dei premi per anno scolastico (art. 20) e collegamento all'USR.
+ */
+function custom_config_keryx_update_10014() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Performance: aggiunti i dati dei premi per anno scolastico (D.Lgs. 33/2013, art. 20) nelle impostazioni di keryx.');
 }

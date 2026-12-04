@@ -5,6 +5,7 @@ namespace Drupal\custom_config_keryx\Controller;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -38,6 +39,29 @@ class DatiStrutturatiController extends ControllerBase {
       throw new NotFoundHttpException();
     }
     $response->addCacheableDependency($dati['cache']);
+    return $response;
+  }
+
+  /**
+   * Premi collegati alla performance (art. 20) in CSV o JSON.
+   */
+  public function premi(string $formato): CacheableResponse {
+    if ($formato === 'csv') {
+      $response = new CacheableResponse(Premi::csv(), 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="premi-art20.csv"',
+      ]);
+    }
+    elseif ($formato === 'json') {
+      $response = new CacheableResponse(json_encode(Premi::esporta(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
+        'Content-Type' => 'application/json; charset=UTF-8',
+        'Content-Disposition' => 'inline; filename="premi-art20.json"',
+      ]);
+    }
+    else {
+      throw new NotFoundHttpException();
+    }
+    $response->addCacheableDependency(Premi::cacheEsportazione());
     return $response;
   }
 

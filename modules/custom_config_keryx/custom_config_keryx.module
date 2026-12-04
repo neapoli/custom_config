@@ -515,6 +515,23 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
       $senzaMessaggio[9461] = TRUE;
     }
     $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
+    // Obblighi 9471 e 9472 "Performance" (art. 20): dati dei premi per anno scolastico e
+    // criteri (contratto integrativo), dopo titolo e descrizione dell'obbligo (resi dal
+    // primo elemento dell'header della vista) e prima dell'elenco dei documenti di keryx.
+    if (in_array((int) $termine->id(), [\Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi::AMMONTARE, \Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi::DATI], TRUE)) {
+      $premi = (int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi::AMMONTARE
+        ? \Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi::buildAmmontare()
+        : \Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi::buildDati();
+      if (isset($premi['#markup'])) {
+        $variables['header']['custom_config_keryx_premi'] = $premi;
+        $senzaMessaggio[(int) $termine->id()] = TRUE;
+      }
+      else {
+        \Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($variables)
+          ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($premi))
+          ->applyTo($variables);
+      }
+    }
     if (isset($senzaMessaggio[(int) $termine->id()])) {
       unset($variables['empty']['message']);
     }

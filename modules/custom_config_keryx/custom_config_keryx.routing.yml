@@ -28,3 +28,12 @@ custom_config_keryx.dati_art13:
   requirements:
     _permission: 'access content'
     formato: 'csv|json-anac'
+
+# Amministrazione Trasparente: premi collegati alla performance (art. 20), CSV e JSON.
+custom_config_keryx.dati_premi:
+  path: '/at-dati-strutturati/premi/{formato}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::premi'
+  requirements:
+    _permission: 'access content'
+    formato: 'csv|json'
