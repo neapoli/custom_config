@@ -5,6 +5,7 @@ namespace Drupal\custom_config_keryx\Form;
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -185,6 +186,9 @@ class AlboSettingsAlter {
         '#default_value' => $config->get('organigramma_strutture') ?? [],
       ];
 
+      // Consulenti e collaboratori: incarichi e attestazioni da PerlaPA.
+      $form['at']['perlapa'] = static::perlaPa($config);
+
       // Organi e uffici previsti dalla norma che mancano tra le strutture organizzative.
       $mancanti = Organigramma::mancanti();
       if ($mancanti) {
@@ -211,6 +215,88 @@ class AlboSettingsAlter {
     $form['#validate'][] = [static::class, 'validate'];
     // Dopo il salvataggio di keryx, per correggerne il codice AUSA.
     $form['#submit'][] = [static::class, 'submit'];
+  }
+
+  /**
+   * Riquadro "Consulenti e collaboratori: PerlaPA e attestazioni".
+   */
+  protected static function perlaPa($config): array {
+    $attivo = (bool) $config->get('perlapa_attestazioni');
+    $ente = PerlaPa::codiceEnte();
+    $esito = \Drupal::state()->get(PerlaPa::STATO);
+    $riquadro = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => $attivo ? t('Consulenti e collaboratori: PerlaPA e attestazioni (attivo)') : t('Consulenti e collaboratori: PerlaPA e attestazioni (non attivo)'),
+      '#description' => t('Ogni giorno legge da PerlaPA gli incarichi di collaborazione e consulenza dell\'Istituto (codice ente @ente, dal collegamento Perla PA qui sopra) e crea o aggiorna un documento per incarico nella pagina "Consulenti e collaboratori", fino a tre anni dopo la cessazione (D.Lgs. 33/2013, art. 15, c. 4). Se in PerlaPA è indicata l\'attestazione dell\'insussistenza di conflitti di interesse, il documento ne riporta il testo e il PDF (D.Lgs. 165/2001, art. 53, c. 14). Un incarico tolto da PerlaPA rende il documento non pubblicato.', ['@ente' => $ente ?? t('non trovato')]),
+    ];
+    $riquadro['perlapa_attestazioni'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Allinea ogni giorno con PerlaPA e genera le attestazioni'),
+      '#default_value' => $attivo,
+      '#disabled' => !$ente,
+    ];
+    $riquadro['perlapa_allinea'] = [
+      '#type' => 'submit',
+      '#value' => t('Allinea ora con PerlaPA'),
+      '#submit' => [[static::class, 'allineaPerlaPa']],
+      '#limit_validation_errors' => [],
+      '#access' => (bool) $ente,
+    ];
+    if ($esito) {
+      $anni = [];
+      foreach ($esito['per_anno'] ?? [] as $anno => $n) {
+        $anni[] = $anno . ': ' . $n;
+      }
+      $voci = [
+        t('Ultimo allineamento: @data. Incarichi letti: @letti (per anno di conferimento: @anni). Documenti creati: @c, aggiornati: @a, non pubblicati: @np. Incarichi con attestazione: @att.', [
+          '@data' => date('d/m/Y H:i', $esito['data']), '@letti' => $esito['letti'], '@anni' => implode(', ', $anni) ?: '-',
+          '@c' => $esito['creati'], '@a' => $esito['aggiornati'], '@np' => $esito['non_pubblicati'], '@att' => $esito['attestazioni'],
+        ]),
+      ];
+      $riquadro['esito'] = ['#theme' => 'item_list', '#items' => $voci];
+      $avvisi = [];
+      if (isset($esito['per_anno'][(int) date('Y')]) && $esito['per_anno'][(int) date('Y')] === 0) {
+        $avvisi[] = t('Nessun incarico comunicato a PerlaPA per l\'anno @anno: gli incarichi vanno comunicati entro tre mesi dal conferimento (D.Lgs. 33/2013, art. 15, c. 4).', ['@anno' => date('Y')]);
+      }
+      foreach ($esito['errori'] ?? [] as $errore) {
+        $avvisi[] = t('Errore: @e', ['@e' => $errore]);
+      }
+      foreach ($esito['doppioni'] ?? [] as $d) {
+        $avvisi[] = t('Possibile doppione in PerlaPA: @d', ['@d' => $d]);
+      }
+      foreach ($esito['senza_attestazione'] ?? [] as $d) {
+        $avvisi[] = t('Senza attestazione di insussistenza di conflitti di interesse in PerlaPA: @d', ['@d' => $d]);
+      }
+      if ($avvisi) {
+        $riquadro['avvisi'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['messages', 'messages--warning']],
+          'testo' => ['#markup' => t('Da verificare in PerlaPA:')],
+          'elenco' => ['#theme' => 'item_list', '#items' => $avvisi],
+        ];
+      }
+    }
+    return $riquadro;
+  }
+
+  /**
+   * Pulsante "Allinea ora con PerlaPA".
+   */
+  public static function allineaPerlaPa(array &$form, FormStateInterface $form_state): void {
+    try {
+      $esito = PerlaPa::allinea();
+      \Drupal::messenger()->addStatus(t('PerlaPA: @letti incarichi letti, @c documenti creati, @a aggiornati, @np non pubblicati.', [
+        '@letti' => $esito['letti'], '@c' => $esito['creati'], '@a' => $esito['aggiornati'], '@np' => $esito['non_pubblicati'],
+      ]));
+      foreach ($esito['errori'] as $errore) {
+        \Drupal::messenger()->addError($errore);
+      }
+    }
+    catch (\Throwable $e) {
+      \Drupal::messenger()->addError(t('PerlaPA: allineamento non riuscito: @msg', ['@msg' => $e->getMessage()]));
+    }
+    $form_state->setRebuild(FALSE);
   }
 
   /**
@@ -244,6 +330,7 @@ class AlboSettingsAlter {
       ->set('art13_organi', array_map('intval', array_values(array_filter($form_state->getValue('art13_organi') ?? []))))
       ->set('art13_uffici', array_map('intval', array_values(array_filter($form_state->getValue('art13_uffici') ?? []))))
       ->set('organigramma_strutture', array_map('intval', array_values(array_filter($form_state->getValue('organigramma_strutture') ?? []))))
+      ->set('perlapa_attestazioni', (bool) $form_state->getValue('perlapa_attestazioni'))
       ->save();
 
     // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA

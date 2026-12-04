@@ -38,3 +38,6 @@ custom_config_keryx.settings:
       sequence:
         type: integer
         label: 'Nid della struttura'
+    perlapa_attestazioni:
+      type: boolean
+      label: 'Consulenti e collaboratori: allineamento giornaliero con PerlaPA e attestazioni'

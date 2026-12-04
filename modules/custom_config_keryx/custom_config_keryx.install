@@ -433,6 +433,9 @@ function _custom_config_keryx_articolazione() {
       $config->set($chiave, []);
     }
   }
+  if ($config->get('perlapa_attestazioni') === NULL) {
+    $config->set('perlapa_attestazioni', FALSE);
+  }
   $config->save();
   return (string) t('Articolazione degli uffici: peso del modulo impostato a 1 (dopo keryx).');
 }
@@ -462,4 +465,12 @@ function custom_config_keryx_update_10010() {
 function custom_config_keryx_update_10011() {
   _custom_config_keryx_articolazione();
   return (string) t('Organigramma: aggiunta l\'impostazione delle strutture da mostrare (vuota: tutte le pubblicate).');
+}
+
+/**
+ * Consulenti e collaboratori: impostazione dell'allineamento con PerlaPA (spento).
+ */
+function custom_config_keryx_update_10012() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Consulenti e collaboratori: aggiunta l\'impostazione dell\'allineamento con PerlaPA e delle attestazioni (disattivata).');
 }

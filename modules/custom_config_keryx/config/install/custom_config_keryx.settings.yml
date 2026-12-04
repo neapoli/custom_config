@@ -5,3 +5,4 @@ durata_massima: 60
 art13_organi: {  }
 art13_uffici: {  }
 organigramma_strutture: {  }
+perlapa_attestazioni: false

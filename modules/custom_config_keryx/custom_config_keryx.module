@@ -735,6 +735,7 @@ const CUSTOM_CONFIG_KERYX_CRON_LIMIT = 100;
  * AT non vengono toccati.
  */
 function custom_config_keryx_cron() {
+  _custom_config_keryx_cron_perlapa();
   $now = new DrupalDateTime('now', DateTimeItemInterface::STORAGE_TIMEZONE);
   $storage = \Drupal::entityTypeManager()->getStorage('node');
 
@@ -836,4 +837,24 @@ function custom_config_keryx_node_access_records_alter(array &$grants, NodeInter
  */
 function custom_config_keryx_form_keryx_admin_settings_alter(array &$form, FormStateInterface $form_state, $form_id) {
   \Drupal\custom_config_keryx\Form\AlboSettingsAlter::alter($form, $form_state);
+}
+
+/**
+ * Consulenti e collaboratori: allineamento giornaliero con PerlaPA, se attivato
+ * nelle impostazioni di keryx (scheda Amministrazione Trasparente).
+ */
+function _custom_config_keryx_cron_perlapa(): void {
+  if (!\Drupal::config('custom_config_keryx.settings')->get('perlapa_attestazioni')) {
+    return;
+  }
+  $ultimo = \Drupal::state()->get(\Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa::STATO)['data'] ?? 0;
+  if (date('Y-m-d', $ultimo) === date('Y-m-d')) {
+    return;
+  }
+  try {
+    \Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa::allinea();
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('custom_config_keryx')->error('PerlaPA: allineamento non riuscito: @msg', ['@msg' => $e->getMessage()]);
+  }
 }
