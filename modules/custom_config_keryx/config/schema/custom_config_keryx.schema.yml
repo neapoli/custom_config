@@ -41,3 +41,9 @@ custom_config_keryx.settings:
     perlapa_attestazioni:
       type: boolean
       label: 'Consulenti e collaboratori: allineamento giornaliero con PerlaPA e attestazioni'
+    tipologie_bandi_concorso:
+      type: sequence
+      label: 'Tipologie che dopo l''albo restano cinque anni in Bandi di concorso (art. 19 D.Lgs. 33/2013)'
+      sequence:
+        type: string
+        label: 'Nome della tipologia'

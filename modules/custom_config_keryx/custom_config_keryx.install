@@ -45,6 +45,10 @@ const CUSTOM_CONFIG_KERYX_TIPOLOGIE_STANDARD = [
   'Determine e decreti generali',
   // Interpelli per le supplenze.
   'Interpelli',
+  // Bandi di concorso (D.Lgs. 33/2013 art. 19): avvisi per il reclutamento, a qualsiasi
+  // titolo, di personale e graduatorie finali delle selezioni.
+  'Bandi e avvisi di selezione del personale',
+  'Graduatorie finali delle selezioni',
   // Incarichi nominativi al personale interno (D.Lgs. 33/2013 art. 18, Perla PA).
   'Incarichi al personale',
   // Dati e tabelle di Amministrazione Trasparente.
@@ -78,6 +82,15 @@ const CUSTOM_CONFIG_KERYX_REGOLE_STANDARD = [
 ];
 
 /**
+ * Tipologie che dopo l'albo restano 5 anni in "Bandi di concorso" (art. 19).
+ */
+const CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO = [
+  'Interpelli',
+  'Bandi e avvisi di selezione del personale',
+  'Graduatorie finali delle selezioni',
+];
+
+/**
  * Implements hook_install().
  */
 function custom_config_keryx_install() {
@@ -90,6 +103,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_blocchi_at_tema();
   _custom_config_keryx_tipologie_standard();
   _custom_config_keryx_articolazione();
+  \Drupal::configFactory()->getEditable('custom_config_keryx.settings')->set('tipologie_bandi_concorso', CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO)->save();
 }
 
 /**
@@ -473,4 +487,16 @@ function custom_config_keryx_update_10011() {
 function custom_config_keryx_update_10012() {
   _custom_config_keryx_articolazione();
   return (string) t('Consulenti e collaboratori: aggiunta l\'impostazione dell\'allineamento con PerlaPA e delle attestazioni (disattivata).');
+}
+
+/**
+ * Bandi di concorso (art. 19): tipologie standard e tipologie che restano 5 anni.
+ */
+function custom_config_keryx_update_10013() {
+  $esito = _custom_config_keryx_tipologie_standard();
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  if ($config->get('tipologie_bandi_concorso') === NULL) {
+    $config->set('tipologie_bandi_concorso', CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO)->save();
+  }
+  return $esito . ' ' . t('Bandi di concorso: interpelli, avvisi di selezione del personale e graduatorie finali restano pubblicati cinque anni (D.Lgs. 33/2013, artt. 8 e 19).');
 }

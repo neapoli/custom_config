@@ -89,6 +89,14 @@ class AlboSettingsAlter {
       '#default_value' => array_values(array_intersect($config->get('tipologie_non_pubblicabili') ?? [], $opzioni)),
     ];
 
+    $albo['regole']['tipologie_bandi_concorso'] = [
+      '#type' => 'checkboxes',
+      '#title' => t('All\'albo e poi in "Bandi di concorso" per cinque anni'),
+      '#description' => t('Atti di pubblicità legale che sono anche dati dell\'art. 19 del D.Lgs. 33/2013 (bandi per il reclutamento, a qualsiasi titolo, di personale e graduatorie finali): restano all\'Albo online per il periodo ordinario e poi, ancora pubblicati, nella pagina "Bandi di concorso" fino al 31 dicembre del quinto anno successivo (art. 8, c. 3). Non vanno qui verbali delle commissioni, graduatorie provvisorie e graduatorie d\'istituto.'),
+      '#options' => $opzioni,
+      '#default_value' => array_values(array_intersect($config->get('tipologie_bandi_concorso') ?? [], $opzioni)),
+    ];
+
     $albo['durata'] = [
       '#type' => 'fieldset',
       '#title' => t('Durata della pubblicazione (art. 5)'),
@@ -309,6 +317,11 @@ class AlboSettingsAlter {
         $form_state->setErrorByName($campo, t('Indirizzo non valido: inserire l\'indirizzo completo, che inizia con https://.'));
       }
     }
+    $bandi = array_filter($form_state->getValue('tipologie_bandi_concorso') ?? []);
+    $conflitto = array_intersect($bandi, array_merge(array_filter($form_state->getValue('tipologie_solo_at') ?? []), array_filter($form_state->getValue('tipologie_non_pubblicabili') ?? [])));
+    if ($conflitto) {
+      $form_state->setErrorByName('tipologie_bandi_concorso', t('Le tipologie di "Bandi di concorso" vanno all\'albo: non possono essere anche "solo in Amministrazione Trasparente" o "non pubblicabili": @tipologie.', ['@tipologie' => implode(', ', $conflitto)]));
+    }
     $doppie = array_intersect(array_filter($form_state->getValue('tipologie_solo_at') ?? []), array_filter($form_state->getValue('tipologie_non_pubblicabili') ?? []));
     if ($doppie) {
       $form_state->setErrorByName('tipologie_non_pubblicabili', t('Una tipologia non può essere in entrambi gli elenchi: @tipologie.', ['@tipologie' => implode(', ', $doppie)]));
@@ -325,6 +338,7 @@ class AlboSettingsAlter {
     \Drupal::configFactory()->getEditable(static::SETTINGS)
       ->set('tipologie_solo_at', array_values(array_filter($form_state->getValue('tipologie_solo_at'))))
       ->set('tipologie_non_pubblicabili', array_values(array_filter($form_state->getValue('tipologie_non_pubblicabili'))))
+      ->set('tipologie_bandi_concorso', array_values(array_filter($form_state->getValue('tipologie_bandi_concorso') ?? [])))
       ->set('durata_ordinaria', (int) $form_state->getValue('durata_ordinaria'))
       ->set('durata_massima', (int) $form_state->getValue('durata_massima'))
       ->set('art13_organi', array_map('intval', array_values(array_filter($form_state->getValue('art13_organi') ?? []))))
