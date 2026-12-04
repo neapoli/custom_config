@@ -134,22 +134,29 @@ class AlboSettingsAlter {
     if (isset($form['at'])) {
       $strutture = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::opzioniStrutture();
       $form['at']['art13'] = [
-        '#type' => 'fieldset',
+        '#type' => 'details',
+        '#open' => FALSE,
         '#title' => t('Articolazione degli uffici (schema ANAC art. 13)'),
         '#description' => t('Strutture organizzative da cui si ricavano la pagina "Articolazione degli uffici" e i dati CSV e JSON (delibera ANAC 495/2024). Se non si sceglie nulla: Consiglio di istituto, Giunta e Dirigenza come organi; strutture di tipo Dirigenza scolastica e Segreteria come uffici. Competenze: descrizione breve della struttura.'),
       ];
-      $form['at']['art13']['art13_organi'] = [
-        '#type' => 'checkboxes',
-        '#title' => t('Organi di indirizzo e di amministrazione e gestione'),
-        '#options' => $strutture,
-        '#default_value' => $config->get('art13_organi') ?? [],
-      ];
-      $form['at']['art13']['art13_uffici'] = [
-        '#type' => 'checkboxes',
-        '#title' => t('Uffici'),
-        '#options' => $strutture,
-        '#default_value' => $config->get('art13_uffici') ?? [],
-      ];
+      foreach ([
+        'art13_organi' => t('Organi di indirizzo e di amministrazione e gestione'),
+        'art13_uffici' => t('Uffici'),
+      ] as $chiave => $titolo) {
+        $scelti = count($config->get($chiave) ?? []);
+        $form['at']['art13'][$chiave . '_gruppo'] = [
+          '#type' => 'details',
+          '#open' => FALSE,
+          '#title' => $scelti ? t('@titolo (@n selezionati)', ['@titolo' => $titolo, '@n' => $scelti]) : t('@titolo (scelta predefinita)', ['@titolo' => $titolo]),
+        ];
+        $form['at']['art13'][$chiave . '_gruppo'][$chiave] = [
+          '#type' => 'checkboxes',
+          '#title' => $titolo,
+          '#title_display' => 'invisible',
+          '#options' => $strutture,
+          '#default_value' => $config->get($chiave) ?? [],
+        ];
+      }
     }
 
     $form['#validate'][] = [static::class, 'validate'];
