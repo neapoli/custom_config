@@ -244,6 +244,16 @@ class Articolazione {
     $e = fn($s) => Html::escape((string) $s);
     $mail = fn($m) => $m ? '<a href="mailto:' . $e($m) . '">' . $e($m) . '</a>' : '';
 
+    // PEC: se è una sola per tutti gli uffici, una riga sotto la tabella.
+    $pec = [];
+    foreach ($dati['organi'] as $o) {
+      foreach ($o['uffici'] as $u) {
+        $pec[] = $u['contatti']['postaElettronicaCertificata'] ?? '';
+      }
+    }
+    $pec = array_unique($pec);
+    $pecUnica = count($pec) === 1 ? reset($pec) : '';
+
     $t1 = '';
     $t2 = '';
     foreach ($dati['organi'] as $o) {
@@ -253,7 +263,7 @@ class Articolazione {
         $contatti = array_filter([
           !empty($c['recapitoTelefonico']) ? 'Tel. <a href="tel:' . $e($c['recapitoTelefonico']) . '">' . $e($c['recapitoTelefonico']) . '</a>' : '',
           !empty($c['postaElettronicaOrdinaria']) ? 'E-mail ' . $mail($c['postaElettronicaOrdinaria']) : '',
-          !empty($c['postaElettronicaCertificata']) ? 'PEC ' . $mail($c['postaElettronicaCertificata']) : '',
+          !empty($c['postaElettronicaCertificata']) && !$pecUnica ? 'PEC ' . $mail($c['postaElettronicaCertificata']) : '',
         ]);
         $t2 .= '<tr><td><a href="' . $e($u['url']) . '">' . $e($u['denominazione']) . '</a></td><td>' . $e($u['competenze']) . '</td><td>' . $e($u['nominativo']) . '</td><td>' . implode('<br>', $contatti) . '</td></tr>';
       }
@@ -268,6 +278,7 @@ class Articolazione {
       . '<div class="table-responsive"><table class="table table-striped"><caption>Organi e competenze (art. 13, c. 1, lett. a)</caption><thead><tr><th scope="col">Organo</th><th scope="col">Competenze</th></tr></thead><tbody>' . $t1 . '</tbody></table></div>'
       . '<h3 class="h5 mt-4">Articolazione degli uffici</h3>'
       . '<div class="table-responsive"><table class="table table-striped"><caption>Uffici, competenze, responsabili e recapiti (art. 13, c. 1, lett. b e d)</caption><thead><tr><th scope="col">Ufficio</th><th scope="col">Competenze</th><th scope="col">Responsabile</th><th scope="col">Contatti</th></tr></thead><tbody>' . $t2 . '</tbody></table></div>'
+      . ($pecUnica ? '<p>Posta elettronica certificata (PEC) dell\'Istituto: ' . $mail($pecUnica) . '</p>' : '')
       . '</div>';
 
     $build = ['#markup' => $markup, '#weight' => 50];
