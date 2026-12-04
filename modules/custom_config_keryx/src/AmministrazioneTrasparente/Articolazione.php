@@ -158,7 +158,17 @@ class Articolazione {
       [$nominativo, $qualifica, $persona] = self::responsabile($ufficio);
       $sede = $ufficio->get('field_luoghi')->entity ?? $sedeLegale;
       $telefono = self::telefono($ufficio->get('field_telefono')->value ?: $sede?->get('field_telefono')->value ?: $sedeLegale?->get('field_telefono')->value);
-      $email = $ufficio->get('field_email')->value ?: $persona?->get('field_email')->value ?: $sede?->get('field_email')->value;
+      // Tutte le e-mail dell'ufficio (o del responsabile, o della sede): nella pagina e nel
+      // CSV tutte, nel JSON ANAC solo la prima (lo schema ne prevede una per ufficio).
+      $email = [];
+      foreach ([$ufficio, $persona, $sede] as $fonte) {
+        if ($fonte && $fonte->hasField('field_email')) {
+          $email = array_values(array_unique(array_filter(array_map(fn($v) => mb_strtolower(trim((string) $v['value'])), $fonte->get('field_email')->getValue()))));
+          if ($email) {
+            break;
+          }
+        }
+      }
       $pec = $sede?->get('field_pec')->value ?: $sedeLegale?->get('field_pec')->value;
 
       $righe[$padre]['uffici'][] = [
@@ -169,10 +179,11 @@ class Articolazione {
         'qualifica' => $qualifica,
         'contatti' => array_filter([
           'recapitoTelefonico' => $telefono,
-          'postaElettronicaOrdinaria' => $email ? mb_strtolower($email) : NULL,
+          'postaElettronicaOrdinaria' => $email[0] ?? NULL,
           'postaElettronicaCertificata' => $pec ? mb_strtolower($pec) : NULL,
         ]),
         'url' => $ufficio->toUrl('canonical', ['absolute' => TRUE])->toString(),
+        'email' => $email,
       ];
       $ultima = max($ultima, $ufficio->getChangedTime(), $persona?->getChangedTime() ?? 0);
     }
@@ -197,7 +208,7 @@ class Articolazione {
     $organi = array_map(fn($o) => [
       'denominazione' => $o['denominazione'],
       'competenze' => $o['competenze'],
-      'uffici' => array_map(fn($u) => array_diff_key($u, ['url' => TRUE]), $o['uffici']),
+      'uffici' => array_map(fn($u) => array_diff_key($u, ['url' => TRUE, 'email' => TRUE]), $o['uffici']),
     ], $dati['organi']);
 
     $org = ['organi' => $organi];
@@ -229,7 +240,7 @@ class Articolazione {
       }
       foreach ($o['uffici'] as $u) {
         fputcsv($out, [$o['denominazione'], $o['competenze'], $u['tipologia'], $u['denominazione'], $u['competenze'], $u['nominativo'], $u['qualifica'],
-          $u['contatti']['recapitoTelefonico'] ?? '', $u['contatti']['postaElettronicaOrdinaria'] ?? '', $u['contatti']['postaElettronicaCertificata'] ?? ''], ';');
+          $u['contatti']['recapitoTelefonico'] ?? '', implode(', ', $u['email']), $u['contatti']['postaElettronicaCertificata'] ?? ''], ';');
       }
     }
     rewind($out);
@@ -262,7 +273,7 @@ class Articolazione {
         $c = $u['contatti'];
         $contatti = array_filter([
           !empty($c['recapitoTelefonico']) ? 'Tel. <a href="tel:' . $e($c['recapitoTelefonico']) . '">' . $e($c['recapitoTelefonico']) . '</a>' : '',
-          !empty($c['postaElettronicaOrdinaria']) ? 'E-mail ' . $mail($c['postaElettronicaOrdinaria']) : '',
+          $u['email'] ? 'E-mail ' . implode('<br>', array_map($mail, $u['email'])) : '',
           !empty($c['postaElettronicaCertificata']) && !$pecUnica ? 'PEC ' . $mail($c['postaElettronicaCertificata']) : '',
         ]);
         $t2 .= '<tr><td><a href="' . $e($u['url']) . '">' . $e($u['denominazione']) . '</a></td><td>' . $e($u['competenze']) . '</td><td>' . $e($u['nominativo']) . '</td><td>' . implode('<br>', $contatti) . '</td></tr>';
