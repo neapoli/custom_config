@@ -2,6 +2,7 @@
 
 namespace Drupal\custom_config_keryx\Form;
 
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
@@ -18,7 +19,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
  *   annullamento, artt. 8 e 9).
  *
  * Corregge anche il salvataggio di keryx, che scrive il valore di "Gestione
- * automatica dei tassi di assenza" nel codice AUSA.
+ * automatica dei tassi di assenza" nel codice AUSA, e il limite di 128
+ * caratteri dei campi con i collegamenti al PTPCT dell'USR e a Perla PA.
  */
 class AlboSettingsAlter {
 
@@ -44,6 +46,14 @@ class AlboSettingsAlter {
    * Aggiunge i campi alla scheda "Albo online" del form di keryx.
    */
   public static function alter(array &$form, FormStateInterface $form_state): void {
+    // Collegamenti esterni di keryx: il campo di testo ha il limite predefinito
+    // di 128 caratteri e tronca senza avvisare gli indirizzi lunghi (es. la
+    // pagina del PTPCT dell'USR). Si alza il limite e si controlla l'indirizzo.
+    foreach (['usr_ptpct_url', 'perla_pa_url'] as $campo) {
+      if (isset($form['at'][$campo])) {
+        $form['at'][$campo]['#maxlength'] = 2048;
+      }
+    }
     $config = \Drupal::config(static::SETTINGS);
     $opzioni = static::tipologie();
 
@@ -129,6 +139,12 @@ class AlboSettingsAlter {
    * Validazione della scheda "Albo online".
    */
   public static function validate(array &$form, FormStateInterface $form_state): void {
+    foreach (['usr_ptpct_url', 'perla_pa_url'] as $campo) {
+      $url = trim((string) $form_state->getValue($campo));
+      if ($url !== '' && !UrlHelper::isValid($url, TRUE)) {
+        $form_state->setErrorByName($campo, t('Indirizzo non valido: inserire l\'indirizzo completo, che inizia con https://.'));
+      }
+    }
     $doppie = array_intersect(array_filter($form_state->getValue('tipologie_solo_at') ?? []), array_filter($form_state->getValue('tipologie_non_pubblicabili') ?? []));
     if ($doppie) {
       $form_state->setErrorByName('tipologie_non_pubblicabili', t('Una tipologia non può essere in entrambi gli elenchi: @tipologie.', ['@tipologie' => implode(', ', $doppie)]));
