@@ -74,3 +74,35 @@ custom_config_keryx.settings:
     premi_usr_url:
       type: string
       label: 'Collegamento ai premi dei dirigenti scolastici pubblicati dall''USR'
+    procedimenti_strutture:
+      type: mapping
+      label: 'Tipologie di procedimento (art. 35): struttura responsabile per gruppo'
+      mapping:
+        alunni:
+          type: integer
+          label: 'Alunni e famiglie'
+        personale:
+          type: integer
+          label: 'Personale'
+        contabilita:
+          type: integer
+          label: 'Contabilità e fornitori'
+        dirigenza:
+          type: integer
+          label: 'Accesso, trasparenza e protezione dei dati'
+    procedimenti_esclusi:
+      type: sequence
+      label: 'Procedimenti dell''elenco standard non svolti dalla scuola'
+      sequence:
+        type: string
+    procedimenti_potere_sostitutivo:
+      type: string
+      label: 'Titolare del potere sostitutivo per i procedimenti del Dirigente scolastico'
+    procedimenti_potere_sostitutivo_url:
+      type: string
+      label: 'Provvedimento di individuazione del titolare del potere sostitutivo'
+    dichiarazioni_strutture:
+      type: sequence
+      label: 'Uffici responsabili delle dichiarazioni sostitutive e dell''acquisizione d''ufficio (art. 35, c. 3)'
+      sequence:
+        type: integer

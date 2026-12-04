@@ -6,6 +6,7 @@ use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -200,6 +201,9 @@ class AlboSettingsAlter {
       // Performance: premi per anno scolastico (art. 20).
       $form['at']['premi'] = static::premi($config);
 
+      // Attività e procedimenti (art. 35).
+      $form['at']['procedimenti'] = static::procedimenti($config, $strutture);
+
       // Organi e uffici previsti dalla norma che mancano tra le strutture organizzative.
       $mancanti = Organigramma::mancanti();
       if ($mancanti) {
@@ -325,6 +329,58 @@ class AlboSettingsAlter {
   }
 
   /**
+   * Riquadro "Attività e procedimenti (art. 35)".
+   */
+  protected static function procedimenti($config, array $strutture): array {
+    $riquadro = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => t('Attività e procedimenti (art. 35)'),
+      '#description' => t('Tipologie di procedimento (D.Lgs. 33/2013, art. 35, c. 1): la pagina mostra un elenco standard dei procedimenti di una scuola con norme e termini; uffici e recapiti si prendono dalle strutture scelte qui. Recapiti dell\'ufficio per le dichiarazioni sostitutive e l\'acquisizione d\'ufficio (art. 35, c. 3; D.P.R. 445/2000, artt. 43 e 72).'),
+    ];
+    $riquadro['procedimenti_strutture'] = ['#type' => 'fieldset', '#title' => t('Ufficio responsabile dell\'istruttoria per gruppo di procedimenti'), '#tree' => TRUE];
+    $valori = $config->get('procedimenti_strutture') ?? [];
+    foreach (Procedimenti::GRUPPI as $gruppo => [$nome]) {
+      $predefinita = Procedimenti::strutturaGruppo($gruppo);
+      $riquadro['procedimenti_strutture'][$gruppo] = [
+        '#type' => 'select',
+        '#title' => $nome,
+        '#options' => $strutture,
+        '#empty_option' => t('- Predefinita: @s -', ['@s' => $predefinita?->label() ?? t('nessuna')]),
+        '#default_value' => $valori[$gruppo] ?? '',
+      ];
+    }
+    $opzioni = array_map(fn($p) => $p[1], Procedimenti::elenco());
+    $riquadro['procedimenti_esclusi'] = [
+      '#type' => 'checkboxes',
+      '#title' => t('Procedimenti non svolti dalla scuola (non mostrati)'),
+      '#options' => $opzioni,
+      '#default_value' => $config->get('procedimenti_esclusi') ?? [],
+    ];
+    $riquadro['procedimenti_potere_sostitutivo'] = [
+      '#type' => 'textfield',
+      '#title' => t('Titolare del potere sostitutivo per i procedimenti di cui è responsabile il Dirigente scolastico'),
+      '#description' => t('Soggetto individuato dall\'Ufficio scolastico regionale (L. 241/1990, art. 2, c. 9-bis), es. "il Direttore generale dell\'Ufficio scolastico regionale per la Lombardia". Se vuoto: "il soggetto individuato dall\'Ufficio scolastico regionale".'),
+      '#default_value' => $config->get('procedimenti_potere_sostitutivo') ?? '',
+      '#maxlength' => 500,
+    ];
+    $riquadro['procedimenti_potere_sostitutivo_url'] = [
+      '#type' => 'url',
+      '#title' => t('Provvedimento di individuazione (indirizzo)'),
+      '#default_value' => $config->get('procedimenti_potere_sostitutivo_url') ?? '',
+      '#maxlength' => 2048,
+    ];
+    $riquadro['dichiarazioni_strutture'] = [
+      '#type' => 'checkboxes',
+      '#title' => t('Uffici responsabili delle dichiarazioni sostitutive e dell\'acquisizione d\'ufficio dei dati'),
+      '#description' => t('Mostrati nella pagina "Recapiti dell\'ufficio responsabile" al posto delle strutture di tipo Dirigenza scolastica. Se non si sceglie nulla resta l\'elenco di keryx.'),
+      '#options' => $strutture,
+      '#default_value' => $config->get('dichiarazioni_strutture') ?? [],
+    ];
+    return $riquadro;
+  }
+
+  /**
    * Importo inserito (es. "71.679,89", "71679,89", "71679.89") come numero, o NULL.
    */
   protected static function importo($v): ?float {
@@ -429,6 +485,11 @@ class AlboSettingsAlter {
       ->set('perlapa_attestazioni', (bool) $form_state->getValue('perlapa_attestazioni'))
       ->set('premi_art20', $form_state->hasValue('premi_art20') ? static::righePremi($form_state) : (\Drupal::config(static::SETTINGS)->get('premi_art20') ?? []))
       ->set('premi_usr_url', trim((string) $form_state->getValue('premi_usr_url')))
+      ->set('procedimenti_strutture', array_map('intval', array_filter($form_state->getValue('procedimenti_strutture') ?? [])))
+      ->set('procedimenti_esclusi', array_values(array_filter($form_state->getValue('procedimenti_esclusi') ?? [])))
+      ->set('procedimenti_potere_sostitutivo', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo')))
+      ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
+      ->set('dichiarazioni_strutture', array_map('intval', array_values(array_filter($form_state->getValue('dichiarazioni_strutture') ?? []))))
       ->save();
 
     // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA

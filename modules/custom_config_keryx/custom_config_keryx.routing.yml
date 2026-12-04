@@ -37,3 +37,11 @@ custom_config_keryx.dati_premi:
   requirements:
     _permission: 'access content'
     formato: 'csv|json'
+
+# Amministrazione Trasparente: tipologie di procedimento (art. 35), CSV.
+custom_config_keryx.dati_procedimenti:
+  path: '/at-dati-strutturati/procedimenti/csv'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::procedimenti'
+  requirements:
+    _permission: 'access content'

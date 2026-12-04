@@ -458,6 +458,11 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('premi_usr_url') === NULL) {
     $config->set('premi_usr_url', '');
   }
+  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => []] as $chiave => $vuoto) {
+    if ($config->get($chiave) === NULL) {
+      $config->set($chiave, $vuoto);
+    }
+  }
   $config->save();
   return (string) t('Articolazione degli uffici: peso del modulo impostato a 1 (dopo keryx).');
 }
@@ -515,4 +520,13 @@ function custom_config_keryx_update_10013() {
 function custom_config_keryx_update_10014() {
   _custom_config_keryx_articolazione();
   return (string) t('Performance: aggiunti i dati dei premi per anno scolastico (D.Lgs. 33/2013, art. 20) nelle impostazioni di keryx.');
+}
+
+/**
+ * Attività e procedimenti: tipologie di procedimento (art. 35, c. 1) e uffici per le
+ * dichiarazioni sostitutive (art. 35, c. 3).
+ */
+function custom_config_keryx_update_10015() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Attività e procedimenti: aggiunte le impostazioni delle tipologie di procedimento e degli uffici per le dichiarazioni sostitutive.');
 }

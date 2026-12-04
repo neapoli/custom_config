@@ -6,6 +6,7 @@ use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -62,6 +63,19 @@ class DatiStrutturatiController extends ControllerBase {
       throw new NotFoundHttpException();
     }
     $response->addCacheableDependency(Premi::cacheEsportazione());
+    return $response;
+  }
+
+  /**
+   * Tipologie di procedimento (art. 35) in CSV.
+   */
+  public function procedimenti(): CacheableResponse {
+    $response = new CacheableResponse(Procedimenti::csv(), 200, [
+      'Content-Type' => 'text/csv; charset=UTF-8',
+      'Content-Disposition' => 'attachment; filename="tipologie-di-procedimento.csv"',
+    ]);
+    $response->addCacheableDependency(\Drupal::config('custom_config_keryx.settings'));
+    $response->getCacheableMetadata()->addCacheTags(['node_list:struttura_organizzativa', 'node_list:persona']);
     return $response;
   }
 

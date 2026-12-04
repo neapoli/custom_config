@@ -9,3 +9,8 @@ perlapa_attestazioni: false
 tipologie_bandi_concorso: {  }
 premi_art20: {  }
 premi_usr_url: ''
+procedimenti_strutture: {  }
+procedimenti_esclusi: {  }
+procedimenti_potere_sostitutivo: ''
+procedimenti_potere_sostitutivo_url: ''
+dichiarazioni_strutture: {  }

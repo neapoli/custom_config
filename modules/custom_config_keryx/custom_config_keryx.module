@@ -342,6 +342,25 @@ function custom_config_keryx_views_pre_view(\Drupal\views\ViewExecutable $view, 
     _custom_config_keryx_progetti_data_avvio($view, $display_id);
     return;
   }
+  // Obbligo 9483 "Recapiti dell'ufficio responsabile" (D.Lgs. 33/2013, art. 35, c. 3; D.P.R.
+  // 445/2000, artt. 43 e 72): le strutture scelte nelle impostazioni al posto di quelle di
+  // tipo "Dirigenza scolastica" proposte da keryx.
+  if ($view->id() === 'amministrazione_trasparente_obblighi' && $display_id === '9483_recapiti_ufficio_responsabile') {
+    $scelte = array_map('intval', \Drupal::config('custom_config_keryx.settings')->get('dichiarazioni_strutture') ?? []);
+    if ($scelte) {
+      $display = $view->displayHandlers->get($display_id);
+      $filtri = $display->getOption('filters');
+      unset($filtri['field_tipologia_struttura_target_id'], $filtri['title']);
+      foreach ($filtri as &$filtro) {
+        $filtro['group'] = 1;
+      }
+      $filtri['type']['value'] = ['struttura_organizzativa' => 'struttura_organizzativa'];
+      $display->setOption('filters', $filtri);
+      $display->setOption('filter_groups', ['operator' => 'AND', 'groups' => [1 => 'AND']]);
+      $view->custom_config_keryx_strutture = $scelte;
+    }
+    return;
+  }
   if ($view->id() !== 'albo_online') {
     return;
   }
@@ -531,6 +550,25 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
           ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($premi))
           ->applyTo($variables);
       }
+    }
+    // Obbligo 9483 "Recapiti dell'ufficio responsabile" (art. 35, c. 3): recapiti degli uffici
+    // scelti nelle impostazioni, sopra le schede delle strutture elencate da keryx.
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::OBBLIGO_RECAPITI) {
+      $recapiti = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::buildRecapiti();
+      if (isset($recapiti['#markup'])) {
+        $variables['header']['custom_config_keryx_recapiti'] = $recapiti;
+      }
+      else {
+        \Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($variables)
+          ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($recapiti))
+          ->applyTo($variables);
+      }
+    }
+    // Obbligo 9481 "Tipologie di procedimento" (art. 35, c. 1): tabella dei procedimenti con
+    // uffici e recapiti dalle strutture, dopo la descrizione e prima dei documenti.
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::OBBLIGO) {
+      $variables['header']['custom_config_keryx_procedimenti'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::build();
+      $senzaMessaggio[(int) $termine->id()] = TRUE;
     }
     if (isset($senzaMessaggio[(int) $termine->id()])) {
       unset($variables['empty']['message']);
@@ -932,5 +970,16 @@ function _custom_config_keryx_cron_perlapa(): void {
   }
   catch (\Throwable $e) {
     \Drupal::logger('custom_config_keryx')->error('PerlaPA: allineamento non riuscito: @msg', ['@msg' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Implements hook_views_query_alter().
+ *
+ * Obbligo 9483: solo le strutture scelte nelle impostazioni (vedi views_pre_view).
+ */
+function custom_config_keryx_views_query_alter(\Drupal\views\ViewExecutable $view, \Drupal\views\Plugin\views\query\QueryPluginBase $query) {
+  if (!empty($view->custom_config_keryx_strutture) && $query instanceof \Drupal\views\Plugin\views\query\Sql) {
+    $query->addWhere(1, 'node_field_data.nid', $view->custom_config_keryx_strutture, 'IN');
   }
 }
