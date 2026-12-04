@@ -32,3 +32,9 @@ custom_config_keryx.settings:
       sequence:
         type: integer
         label: 'Nid della struttura'
+    organigramma_strutture:
+      type: sequence
+      label: 'Strutture organizzative dell''organigramma (vuoto: tutte le pubblicate)'
+      sequence:
+        type: integer
+        label: 'Nid della struttura'

@@ -428,7 +428,7 @@ function custom_config_keryx_update_10009() {
 function _custom_config_keryx_articolazione() {
   module_set_weight('custom_config_keryx', 1);
   $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
-  foreach (['art13_organi', 'art13_uffici'] as $chiave) {
+  foreach (['art13_organi', 'art13_uffici', 'organigramma_strutture'] as $chiave) {
     if ($config->get($chiave) === NULL) {
       $config->set($chiave, []);
     }
@@ -454,4 +454,12 @@ function custom_config_keryx_update_10010() {
     $storage->delete();
   }
   return (string) t('Campo Competenze (Amministrazione Trasparente) rimosso: le competenze sono la descrizione breve delle strutture.');
+}
+
+/**
+ * Organigramma dinamico: impostazione delle strutture da mostrare.
+ */
+function custom_config_keryx_update_10011() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Organigramma: aggiunta l\'impostazione delle strutture da mostrare (vuota: tutte le pubblicate).');
 }

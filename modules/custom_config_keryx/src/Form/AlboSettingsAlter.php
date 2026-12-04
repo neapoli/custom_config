@@ -4,6 +4,7 @@ namespace Drupal\custom_config_keryx\Form;
 
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -157,6 +158,54 @@ class AlboSettingsAlter {
           '#default_value' => $config->get($chiave) ?? [],
         ];
       }
+
+      // Organigramma (art. 13, c. 1, lett. c): strutture mostrate nel grafico.
+      $scelte = array_filter($config->get('organigramma_strutture') ?? []);
+      $escluse = Organigramma::escluse();
+      $form['at']['organigramma'] = [
+        '#type' => 'details',
+        '#open' => FALSE,
+        '#title' => $scelte
+          ? t('Organigramma (@n strutture selezionate)', ['@n' => count($scelte)])
+          : t('Organigramma (tutte le strutture pubblicate)'),
+        '#description' => t('Strutture organizzative mostrate nel grafico della pagina "Organigramma", collegate dal campo "Dipende da": in alto la dirigenza con ai lati gli organi collegiali, sotto le altre strutture. Se non si sceglie nulla compaiono tutte le strutture pubblicate; dopo una scelta, una nuova struttura compare solo quando viene selezionata qui.'),
+      ];
+      if ($escluse) {
+        $form['at']['organigramma']['escluse'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['messages', 'messages--warning']],
+          'testo' => ['#markup' => t('Strutture pubblicate non incluse nell\'organigramma: @elenco.', ['@elenco' => implode(', ', $escluse)])],
+        ];
+      }
+      $form['at']['organigramma']['organigramma_strutture'] = [
+        '#type' => 'checkboxes',
+        '#title' => t('Strutture dell\'organigramma'),
+        '#title_display' => 'invisible',
+        '#options' => $strutture,
+        '#default_value' => $config->get('organigramma_strutture') ?? [],
+      ];
+
+      // Organi e uffici previsti dalla norma che mancano tra le strutture organizzative.
+      $mancanti = Organigramma::mancanti();
+      if ($mancanti) {
+        $voci = [];
+        foreach ($mancanti as $titolo => $norma) {
+          $voci[] = t('@titolo (@norma)', ['@titolo' => $titolo, '@norma' => $norma]);
+        }
+        $form['at']['strutture_mancanti'] = [
+          '#type' => 'container',
+          '#weight' => -10,
+          '#attributes' => ['class' => ['messages', 'messages--warning']],
+          'testo' => ['#markup' => t('Strutture organizzative non trovate (cercate per titolo tra quelle pubblicate), utili per l\'articolazione degli uffici e l\'organigramma:')],
+          'elenco' => ['#theme' => 'item_list', '#items' => $voci],
+          'crea' => [
+            '#type' => 'link',
+            '#title' => t('Crea struttura organizzativa'),
+            '#url' => Url::fromRoute('node.add', ['node_type' => 'struttura_organizzativa']),
+            '#attributes' => ['class' => ['button', 'button--small']],
+          ],
+        ];
+      }
     }
 
     $form['#validate'][] = [static::class, 'validate'];
@@ -194,6 +243,7 @@ class AlboSettingsAlter {
       ->set('durata_massima', (int) $form_state->getValue('durata_massima'))
       ->set('art13_organi', array_map('intval', array_values(array_filter($form_state->getValue('art13_organi') ?? []))))
       ->set('art13_uffici', array_map('intval', array_values(array_filter($form_state->getValue('art13_uffici') ?? []))))
+      ->set('organigramma_strutture', array_map('intval', array_values(array_filter($form_state->getValue('organigramma_strutture') ?? []))))
       ->save();
 
     // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA

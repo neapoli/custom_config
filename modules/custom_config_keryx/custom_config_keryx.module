@@ -413,6 +413,12 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     $variables['content']['custom_config_keryx_art13'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::build();
     return;
   }
+  // Obbligo 9445 "Organigramma": grafico SVG e versione testuale dalle strutture
+  // organizzative (art. 13, c. 1, lett. c; schema ANAC, delibera 495/2024).
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma::OBBLIGO && ($variables['view_mode'] ?? '') === 'full') {
+    $variables['content']['custom_config_keryx_organigramma'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma::build();
+    return;
+  }
   if (!$term || $term->bundle() !== 'obblighi_di_pubblicazione' || (int) $term->id() !== 9578 || ($variables['view_mode'] ?? '') !== 'full') {
     return;
   }
