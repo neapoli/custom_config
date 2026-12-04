@@ -120,23 +120,39 @@ class Procedimenti {
   }
 
   /**
-   * Responsabile della struttura (o di quella da cui dipende).
+   * Responsabili della struttura (o di quella da cui dipende).
+   *
+   * @return \Drupal\node\NodeInterface[]
    */
-  protected static function responsabile(?NodeInterface $struttura): ?NodeInterface {
+  protected static function responsabili(?NodeInterface $struttura): array {
     $visti = [];
     while ($struttura && !isset($visti[$struttura->id()])) {
       $visti[$struttura->id()] = TRUE;
-      $persona = $struttura->get('field_persona_responsabile')->entity;
-      if ($persona) {
-        return $persona;
+      $persone = $struttura->get('field_persona_responsabile')->referencedEntities();
+      if ($persone) {
+        return $persone;
       }
       $struttura = $struttura->get('field_struttura_organizzativa')->entity;
     }
-    return NULL;
+    return [];
   }
 
   /**
-   * Recapiti HTML di una struttura: link alla scheda, e-mail, telefono.
+   * Primo responsabile (per il Dirigente scolastico).
+   */
+  protected static function responsabile(?NodeInterface $struttura): ?NodeInterface {
+    return self::responsabili($struttura)[0] ?? NULL;
+  }
+
+  /**
+   * Tutte le e-mail della struttura, in minuscolo e senza doppioni.
+   */
+  protected static function email(NodeInterface $struttura): array {
+    return array_values(array_unique(array_filter(array_map(fn($v) => mb_strtolower(trim((string) $v['value'])), $struttura->get('field_email')->getValue()))));
+  }
+
+  /**
+   * Recapiti HTML di una struttura: link alla scheda, responsabili, e-mail, telefono.
    */
   protected static function recapiti(?NodeInterface $struttura): string {
     if (!$struttura) {
@@ -144,13 +160,12 @@ class Procedimenti {
     }
     $e = fn($s) => Html::escape((string) $s);
     $html = '<a href="' . $e($struttura->toUrl()->toString()) . '">' . $e($struttura->label()) . '</a>';
-    $persona = self::responsabile($struttura);
-    if ($persona) {
-      $html .= '<br>' . $e($persona->label());
+    $persone = self::responsabili($struttura);
+    if ($persone) {
+      $html .= '<br>' . $e(implode(', ', array_map(fn($p) => $p->label(), $persone)));
     }
-    $email = $struttura->get('field_email')->value;
-    if ($email) {
-      $html .= '<br><a href="mailto:' . $e(mb_strtolower($email)) . '">' . $e(mb_strtolower($email)) . '</a>';
+    foreach (self::email($struttura) as $email) {
+      $html .= '<br><a href="mailto:' . $e($email) . '">' . $e($email) . '</a>';
     }
     $sede = $struttura->get('field_luoghi')->entity;
     $telefono = $struttura->get('field_telefono')->value ?: $sede?->get('field_telefono')->value;
@@ -268,7 +283,7 @@ class Procedimenti {
     $ds = self::responsabile(PerlaPa::dirigenza());
     foreach (self::attivi() as [$gruppo, $titolo, $descrizione, $norme, $termine, $silenzio, $online, $modalita]) {
       $s = self::strutturaGruppo($gruppo);
-      fputcsv($out, [self::GRUPPI[$gruppo][0], $titolo, $descrizione, implode('; ', array_column($norme, 0)), $s?->label(), $s?->get('field_email')->value, ($ds ? $ds->label() . ', ' : '') . 'Dirigente scolastico', $termine, $silenzio, $modalita, $online], ';');
+      fputcsv($out, [self::GRUPPI[$gruppo][0], $titolo, $descrizione, implode('; ', array_column($norme, 0)), $s?->label(), $s ? implode(', ', self::email($s)) : '', ($ds ? $ds->label() . ', ' : '') . 'Dirigente scolastico', $termine, $silenzio, $modalita, $online], ';');
     }
     rewind($out);
     return stream_get_contents($out);
