@@ -92,7 +92,7 @@ class AlboSettingsAlter {
     $albo['regole']['tipologie_bandi_concorso'] = [
       '#type' => 'checkboxes',
       '#title' => t('All\'albo e poi in "Bandi di concorso" per cinque anni'),
-      '#description' => t('Atti di pubblicità legale che sono anche dati dell\'art. 19 del D.Lgs. 33/2013 (bandi per il reclutamento, a qualsiasi titolo, di personale e graduatorie finali): restano all\'Albo online per il periodo ordinario e poi, ancora pubblicati, nella pagina "Bandi di concorso" fino al 31 dicembre del quinto anno successivo (art. 8, c. 3). Non vanno qui verbali delle commissioni, graduatorie provvisorie e graduatorie d\'istituto.'),
+      '#description' => t('Atti di pubblicità legale che sono anche dati dell\'art. 19 del D.Lgs. 33/2013 (bandi per il reclutamento, a qualsiasi titolo, di personale e graduatorie finali): restano all\'Albo online per il periodo ordinario; alla fine passano in Amministrazione Trasparente, "Bandi di concorso", fino al 31 dicembre del quinto anno successivo (art. 8, c. 3). Non vanno qui interpelli (non sono bandi di concorso), verbali delle commissioni, graduatorie provvisorie e graduatorie d\'istituto.'),
       '#options' => $opzioni,
       '#default_value' => array_values(array_intersect($config->get('tipologie_bandi_concorso') ?? [], $opzioni)),
     ];

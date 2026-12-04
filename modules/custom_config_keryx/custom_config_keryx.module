@@ -515,20 +515,6 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
       $senzaMessaggio[9461] = TRUE;
     }
     $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
-    // Obbligo 9467 "Bandi di concorso": atti dell'albo delle tipologie scelte, ancora nei
-    // cinque anni (art. 19 e art. 8, c. 3), sopra l'elenco dei documenti di keryx.
-    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\BandiConcorso::OBBLIGO) {
-      $bandi = \Drupal\custom_config_keryx\AmministrazioneTrasparente\BandiConcorso::build();
-      if (isset($bandi['#markup'])) {
-        $variables['header']['custom_config_keryx_bandi'] = $bandi;
-        $senzaMessaggio[(int) $termine->id()] = TRUE;
-      }
-      else {
-        \Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($variables)
-          ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($bandi))
-          ->applyTo($variables);
-      }
-    }
     if (isset($senzaMessaggio[(int) $termine->id()])) {
       unset($variables['empty']['message']);
     }
@@ -809,17 +795,6 @@ function custom_config_keryx_cron() {
   $query->condition($query->orConditionGroup()
     ->exists('field_obbligo_di_pubblicazione')
     ->exists('field_protocollo'));
-  // Bandi di concorso (D.Lgs. 33/2013, art. 19): interpelli, avvisi di selezione e
-  // graduatorie finali finiscono il periodo d'albo ma restano pubblicati, nella pagina
-  // dell'obbligo 9467, per cinque anni dal 1° gennaio successivo (art. 8, c. 3).
-  $bandi = \Drupal\custom_config_keryx\AmministrazioneTrasparente\BandiConcorso::tipologieTid();
-  if ($bandi) {
-    $query->condition($query->orConditionGroup()
-      ->notExists('field_tipologia_documento')
-      ->condition('field_tipologia_documento', $bandi, 'NOT IN')
-      ->exists('field_obbligo_di_pubblicazione')
-      ->condition('created', \Drupal\custom_config_keryx\AmministrazioneTrasparente\BandiConcorso::inizioPeriodo()->getTimestamp(), '<'));
-  }
   $nids = $query->execute();
 
   if (!$nids) {
@@ -828,8 +803,17 @@ function custom_config_keryx_cron() {
 
   $spubblicati = ['albo' => [], 'at' => []];
   /** @var \Drupal\node\NodeInterface $node */
+  $inAt = [];
   foreach ($storage->loadMultiple($nids) as $node) {
     $albo = _custom_config_keryx_is_atto_albo($node);
+    // Bandi di concorso (D.Lgs. 33/2013, art. 19): avvisi di selezione e graduatorie
+    // finali, finito il periodo d'albo, passano in Amministrazione Trasparente (obbligo
+    // 9467) per cinque anni (art. 8, c. 3) invece di essere spubblicati.
+    if ($albo && \Drupal\custom_config_keryx\AmministrazioneTrasparente\BandiConcorso::inTipologia($node)
+      && \Drupal\custom_config_keryx\AmministrazioneTrasparente\BandiConcorso::passaInAt($node)) {
+      $inAt[] = $node->id();
+      continue;
+    }
     $node->setUnpublished();
     $node->setNewRevision(TRUE);
     $node->setRevisionCreationTime(\Drupal::time()->getRequestTime());
@@ -840,6 +824,12 @@ function custom_config_keryx_cron() {
     $spubblicati[$albo ? 'albo' : 'at'][] = $node->id();
   }
 
+  if ($inAt) {
+    \Drupal::logger('custom_config_keryx')->notice(
+      'Passati in Amministrazione Trasparente, Bandi di concorso, @count atti con pubblicazione all\'albo scaduta (nid: @nids).',
+      ['@count' => count($inAt), '@nids' => implode(', ', $inAt)]
+    );
+  }
   if ($spubblicati['albo']) {
     \Drupal::logger('custom_config_keryx')->notice(
       'Spubblicati @count atti dell\'albo con pubblicazione scaduta (nid: @nids).',

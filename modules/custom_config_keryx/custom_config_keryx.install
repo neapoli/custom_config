@@ -83,9 +83,11 @@ const CUSTOM_CONFIG_KERYX_REGOLE_STANDARD = [
 
 /**
  * Tipologie che dopo l'albo restano 5 anni in "Bandi di concorso" (art. 19).
+ *
+ * Non gli interpelli: non sono bandi di concorso (niente prove, commissione o criteri
+ * propri; l'ordine segue le regole ministeriali delle supplenze) e restano solo all'albo.
  */
 const CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO = [
-  'Interpelli',
   'Bandi e avvisi di selezione del personale',
   'Graduatorie finali delle selezioni',
 ];
@@ -498,5 +500,5 @@ function custom_config_keryx_update_10013() {
   if ($config->get('tipologie_bandi_concorso') === NULL) {
     $config->set('tipologie_bandi_concorso', CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO)->save();
   }
-  return $esito . ' ' . t('Bandi di concorso: interpelli, avvisi di selezione del personale e graduatorie finali restano pubblicati cinque anni (D.Lgs. 33/2013, artt. 8 e 19).');
+  return $esito . ' ' . t('Bandi di concorso: avvisi di selezione del personale e graduatorie finali delle selezioni restano pubblicati cinque anni (D.Lgs. 33/2013, artt. 8 e 19).');
 }

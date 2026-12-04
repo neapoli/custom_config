@@ -2,10 +2,7 @@
 
 namespace Drupal\custom_config_keryx\AmministrazioneTrasparente;
 
-use Drupal\Component\Utility\Html;
-use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Datetime\DrupalDateTime;
-use Drupal\Core\Render\Markup;
 use Drupal\datetime\Plugin\Field\FieldType\DateTimeItemInterface;
 use Drupal\node\NodeInterface;
 
@@ -18,12 +15,15 @@ use Drupal\node\NodeInterface;
  * delle prove e le graduatorie finali (c. 1), per cinque anni dal 1° gennaio
  * successivo (art. 8, c. 3).
  *
- * Nella scuola: interpelli per le supplenze, avvisi di selezione del
- * personale (interno o esterno) e graduatorie finali delle selezioni. Sono
+ * Nella scuola: avvisi di selezione del personale (interno o esterno), con
+ * i criteri di valutazione, e graduatorie finali delle selezioni. Non gli
+ * interpelli per le supplenze, che non sono bandi di concorso (niente prove
+ * né commissione; l'ordine segue le regole ministeriali) e restano all'albo. Sono
  * atti dell'albo (pubblicità legale, L. 69/2009 art. 32): con le tipologie
  * scelte nelle impostazioni (scheda Albo online) restano all'albo per il
- * periodo ordinario e poi, ancora pubblicati, nella pagina dell'obbligo 9467
- * fino alla scadenza dei cinque anni. Esclusi verbali e graduatorie
+ * periodo ordinario; alla fine il cron, invece di spubblicarli, assegna
+ * l'obbligo 9467 e la scadenza dei cinque anni, e keryx li elenca come ogni
+ * documento di Amministrazione Trasparente. Esclusi verbali e graduatorie
  * provvisorie (non richiesti dall'art. 19; Garante, Linee guida 243/2014) e i
  * decreti di incarico (artt. 15 e 18, PerlaPA).
  */
@@ -61,71 +61,47 @@ class BandiConcorso {
   }
 
   /**
-   * Inizio del periodo di pubblicazione: il 1° gennaio di cinque anni fa.
-   *
-   * Un atto pubblicato nell'anno A resta fino al 31/12 dell'anno A+5 (art. 8,
-   * c. 3): nell'anno N sono ancora da pubblicare quelli dal 1° gennaio N-5.
+   * Indica se il documento ha una delle tipologie di "Bandi di concorso".
    */
-  public static function inizioPeriodo(): DrupalDateTime {
-    return new DrupalDateTime(((int) date('Y') - 5) . '-01-01 00:00:00');
-  }
-
-  /**
-   * Indica se il documento è un atto di "Bandi di concorso" ancora nei cinque anni.
-   */
-  public static function daTenere(NodeInterface $node): bool {
+  public static function inTipologia(NodeInterface $node): bool {
     $tid = (int) ($node->hasField('field_tipologia_documento') ? $node->get('field_tipologia_documento')->target_id : 0);
-    return $tid && in_array($tid, self::tipologieTid(), TRUE) && $node->getCreatedTime() >= self::inizioPeriodo()->getTimestamp();
+    return $tid && in_array($tid, self::tipologieTid(), TRUE);
   }
 
   /**
-   * Atti pubblicati da elencare nella pagina dell'obbligo.
+   * Fine della pubblicazione in Amministrazione Trasparente (art. 8, c. 3).
    *
-   * @return \Drupal\node\NodeInterface[]
+   * Cinque anni dal 1° gennaio dell'anno successivo a quello di pubblicazione:
+   * un atto pubblicato nell'anno A resta fino al 31/12 dell'anno A+5.
    */
-  public static function atti(): array {
-    $tids = self::tipologieTid();
-    if (!$tids) {
-      return [];
-    }
-    $storage = \Drupal::entityTypeManager()->getStorage('node');
-    $ids = $storage->getQuery()->accessCheck(TRUE)
-      ->condition('type', 'documento')
-      ->condition('status', NodeInterface::PUBLISHED)
-      ->condition('field_tipologia_documento', $tids, 'IN')
-      ->condition('created', self::inizioPeriodo()->getTimestamp(), '>=')
-      ->notExists('field_obbligo_di_pubblicazione')
-      ->sort('created', 'DESC')
-      ->execute();
-    return $storage->loadMultiple($ids);
+  public static function scadenzaAt(NodeInterface $node): DrupalDateTime {
+    $anno = (int) (new DrupalDateTime('@' . $node->getCreatedTime()))->setTimezone(new \DateTimeZone('Europe/Rome'))->format('Y');
+    return new DrupalDateTime(($anno + 6) . '-01-01 00:00:00', 'Europe/Rome');
   }
 
   /**
-   * Tabella degli atti per la pagina dell'obbligo 9467.
+   * Fine del periodo d'albo: l'atto passa in "Bandi di concorso".
+   *
+   * Prende l'obbligo 9467 e la scadenza dei cinque anni; da questo momento è un
+   * documento di Amministrazione Trasparente e keryx lo elenca nella pagina
+   * dell'obbligo (non è più nell'albo, che mostra gli atti senza obbligo).
+   *
+   * @return bool
+   *   TRUE se l'atto è passato in AT, FALSE se i cinque anni sono già trascorsi.
    */
-  public static function build(): array {
-    $atti = self::atti();
-    $cache = (new CacheableMetadata())
-      ->addCacheTags(['node_list:documento'])
-      ->addCacheableDependency(\Drupal::config('custom_config_keryx.settings'))
-      ->setCacheMaxAge(86400);
-    $build = [];
-    if ($atti) {
-      $e = fn($s) => Html::escape((string) $s);
-      $righe = '';
-      foreach ($atti as $atto) {
-        $righe .= '<tr><td>' . date('d/m/Y', $atto->getCreatedTime()) . '</td>'
-          . '<td>' . $e($atto->get('field_protocollo')->value) . '</td>'
-          . '<td><a href="' . $e($atto->toUrl()->toString()) . '">' . $e($atto->label()) . '</a></td>'
-          . '<td>' . $e($atto->get('field_tipologia_documento')->entity?->label()) . '</td></tr>';
-      }
-      $build = [
-        '#markup' => Markup::create('<div class="table-responsive mb-4"><table class="table table-striped"><caption>Interpelli, avvisi di selezione del personale e graduatorie finali pubblicati all\'Albo online negli ultimi cinque anni (D.Lgs. 33/2013, artt. 8, c. 3, e 19)</caption><thead><tr><th scope="col">Data di pubblicazione</th><th scope="col">Prot.</th><th scope="col">Atto</th><th scope="col">Tipologia</th></tr></thead><tbody>' . $righe . '</tbody></table></div>'),
-        '#weight' => -10,
-      ];
+  public static function passaInAt(NodeInterface $node): bool {
+    $scadenza = self::scadenzaAt($node);
+    if ($scadenza->getTimestamp() <= \Drupal::time()->getRequestTime()) {
+      return FALSE;
     }
-    $cache->applyTo($build);
-    return $build;
+    $utc = (clone $scadenza)->setTimezone(new \DateTimeZone(DateTimeItemInterface::STORAGE_TIMEZONE));
+    $node->set('field_obbligo_di_pubblicazione', self::OBBLIGO);
+    $node->set('field_data_oblio', $utc->format(DateTimeItemInterface::DATETIME_STORAGE_FORMAT));
+    $node->setNewRevision(TRUE);
+    $node->setRevisionCreationTime(\Drupal::time()->getRequestTime());
+    $node->setRevisionLogMessage('Fine della pubblicazione all\'albo: atto passato in Amministrazione Trasparente, Bandi di concorso (D.Lgs. 33/2013, art. 19), pubblicato fino al ' . $scadenza->modify('-1 day')->format('d/m/Y') . ' (art. 8, c. 3).');
+    $node->save();
+    return TRUE;
   }
 
 }
