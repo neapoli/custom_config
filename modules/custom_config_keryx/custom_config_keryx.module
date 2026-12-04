@@ -419,6 +419,18 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     $variables['content']['custom_config_keryx_organigramma'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma::build();
     return;
   }
+  // Obbligo 9461 "Tassi di assenza trimestrali": con la gestione automatica di keryx i
+  // collegamenti ai portali MIM e UNICA stanno nel riquadro "Descrizione e riferimenti
+  // normativi", chiuso di default; lo si apre perché i dati siano subito visibili.
+  // La variabile item_show è letta dall'accordion di Bootstrap Italia usato dal tema.
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === 9461 && ($variables['view_mode'] ?? '') === 'full') {
+    $keryx = \Drupal::config('keryx.settings');
+    $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
+    if ($keryx->get('tassi_assenza_trimestrali_auto')) {
+      $variables['item_show'] = TRUE;
+    }
+    return;
+  }
   if (!$term || $term->bundle() !== 'obblighi_di_pubblicazione' || (int) $term->id() !== 9578 || ($variables['view_mode'] ?? '') !== 'full') {
     return;
   }
@@ -470,10 +482,20 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
   // Obbligo 9444: i dati arrivano dalle strutture organizzative (Articolazione), quindi
   // niente messaggio "Nessun dato da pubblicare" di keryx sulla lista dei documenti.
   // Richiede che il modulo giri dopo keryx (peso del modulo, update 10009).
+  // Obbligo 9461 "Tassi di assenza trimestrali": con la gestione automatica di keryx
+  // la pagina mostra i collegamenti ai portali MIM e UNICA, dove i dati sono pubblicati
+  // (D.Lgs. 33/2013, art. 16, c. 3): il messaggio "Nessun dato" li contraddirebbe.
   $termine = \Drupal::routeMatch()->getParameter('taxonomy_term');
-  if ($view->id() === 'taxonomy_term' && $termine instanceof \Drupal\taxonomy\TermInterface
-    && (int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::OBBLIGO) {
-    unset($variables['empty']['message']);
+  if ($view->id() === 'taxonomy_term' && $termine instanceof \Drupal\taxonomy\TermInterface) {
+    $keryx = \Drupal::config('keryx.settings');
+    $senzaMessaggio = [\Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::OBBLIGO => TRUE];
+    if ($keryx->get('tassi_assenza_trimestrali_auto')) {
+      $senzaMessaggio[9461] = TRUE;
+    }
+    $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
+    if (isset($senzaMessaggio[(int) $termine->id()])) {
+      unset($variables['empty']['message']);
+    }
   }
   $collegamenti = [
     'albo_online' => ['view.albo_storico.pagina_albo_storico', t('Consulta l\'albo storico')],
