@@ -426,6 +426,13 @@ function _custom_config_keryx_progetti_data_avvio(\Drupal\views\ViewExecutable $
  */
 function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
   $term = $variables['term'] ?? NULL;
+  // Obbligo 9485 "Provvedimenti dirigenti amministrativi": keryx indica "Dati non più
+  // soggetti a pubblicazione obbligatoria ai sensi del d.lgs. 97/2016", vero solo per le
+  // parti abrogate dell'art. 23; l'elenco dei provvedimenti di scelta del contraente e
+  // degli accordi (art. 23, c. 1, lett. b e d) resta dovuto, con aggiornamento semestrale.
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === 9485 && isset($variables['content']['field_frequenza_aggiornamento'][0])) {
+    $variables['content']['field_frequenza_aggiornamento'][0] = ['#markup' => t('Semestrale (art. 23, c. 1, d.lgs. n. 33/2013)')];
+  }
   // Obbligo 9444 "Articolazione degli uffici": tabelle e dati strutturati dello schema
   // ANAC art. 13 (delibera 495/2024), ricavati dalle strutture organizzative.
   if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::OBBLIGO && ($variables['view_mode'] ?? '') === 'full') {
