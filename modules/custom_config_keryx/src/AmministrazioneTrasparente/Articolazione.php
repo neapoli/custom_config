@@ -20,8 +20,8 @@ use Drupal\node\NodeInterface;
  *   tipologia Dirigenza scolastica e Segreteria);
  * - un ufficio sta sotto l'organo da cui dipende (campo "Dipende da"), o sotto
  *   la dirigenza;
- * - competenze: campo "Competenze (Amministrazione Trasparente)", altrimenti
- *   la descrizione breve;
+ * - competenze: descrizione breve della struttura (sintetica, come chiede lo
+ *   schema ANAC; il testo "Cosa fa" è troppo lungo per la tabella);
  * - responsabile: quello della struttura o, se manca, della struttura da cui
  *   dipende (es. le aree della segreteria -> DSGA); qualifica = ruolo;
  * - recapiti: della struttura, altrimenti della sua sede o della sede legale.
@@ -47,11 +47,6 @@ class Articolazione {
    * Chiave di stato con la data di prima pubblicazione (da non modificare).
    */
   const STATO_PRIMA_PUBBLICAZIONE = 'custom_config_keryx.art13_prima_pubblicazione';
-
-  /**
-   * Campo delle competenze per Amministrazione Trasparente.
-   */
-  const CAMPO_COMPETENZE = 'field_competenze_at';
 
   /**
    * Strutture organizzative selezionabili, per titolo.
@@ -275,11 +270,10 @@ class Articolazione {
   }
 
   /**
-   * Competenze della struttura per l'AT, o la descrizione breve.
+   * Competenze della struttura per l'AT: la descrizione breve.
    */
   protected static function competenze(NodeInterface $nodo): string {
-    $testo = $nodo->hasField(self::CAMPO_COMPETENZE) ? trim((string) $nodo->get(self::CAMPO_COMPETENZE)->value) : '';
-    return $testo !== '' ? $testo : trim((string) $nodo->get('field_abstract')->value);
+    return trim((string) $nodo->get('field_abstract')->value);
   }
 
   /**

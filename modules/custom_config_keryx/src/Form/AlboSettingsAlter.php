@@ -136,7 +136,7 @@ class AlboSettingsAlter {
       $form['at']['art13'] = [
         '#type' => 'fieldset',
         '#title' => t('Articolazione degli uffici (schema ANAC art. 13)'),
-        '#description' => t('Strutture organizzative da cui si ricavano la pagina "Articolazione degli uffici" e i dati CSV e JSON (delibera ANAC 495/2024). Se non si sceglie nulla: Consiglio di istituto, Giunta e Dirigenza come organi; strutture di tipo Dirigenza scolastica e Segreteria come uffici. Competenze: campo "Competenze (Amministrazione Trasparente)" della struttura.'),
+        '#description' => t('Strutture organizzative da cui si ricavano la pagina "Articolazione degli uffici" e i dati CSV e JSON (delibera ANAC 495/2024). Se non si sceglie nulla: Consiglio di istituto, Giunta e Dirigenza come organi; strutture di tipo Dirigenza scolastica e Segreteria come uffici. Competenze: descrizione breve della struttura.'),
       ];
       $form['at']['art13']['art13_organi'] = [
         '#type' => 'checkboxes',

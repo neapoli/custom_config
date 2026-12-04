@@ -416,48 +416,17 @@ function custom_config_keryx_update_10009() {
 }
 
 /**
- * Campo "Competenze (Amministrazione Trasparente)", peso del modulo e configurazione.
+ * Peso del modulo e configurazione dell'articolazione degli uffici (art. 13).
  *
- * - Campo testo nelle strutture organizzative: competenze dell'organo o dell'ufficio
- *   per la pagina "Articolazione degli uffici" e per i dati CSV e JSON dello schema ANAC
- *   art. 13 (delibera 495/2024), senza toccare le descrizioni pubbliche già scritte.
- * - Peso 1: gli hook del modulo girano dopo quelli di keryx (peso 0), così possono
- *   correggerne l'output (es. il messaggio "Nessun dato" sull'obbligo 9444).
+ * Peso 1: gli hook del modulo girano dopo quelli di keryx (peso 0), così possono
+ * correggerne l'output (es. il messaggio "Nessun dato" sull'obbligo 9444).
+ * Le competenze degli uffici sono la descrizione breve delle strutture.
  *
  * @return string
  *   L'esito, anche per drush updb.
  */
 function _custom_config_keryx_articolazione() {
-  $esito = [];
-  $campo = 'field_competenze_at';
-  if (\Drupal::entityTypeManager()->getStorage('node_type')->load('struttura_organizzativa')) {
-    if (!FieldStorageConfig::loadByName('node', $campo)) {
-      FieldStorageConfig::create([
-        'field_name' => $campo,
-        'entity_type' => 'node',
-        'type' => 'string_long',
-        'cardinality' => 1,
-      ])->save();
-    }
-    if (!\Drupal\field\Entity\FieldConfig::loadByName('node', 'struttura_organizzativa', $campo)) {
-      \Drupal\field\Entity\FieldConfig::create([
-        'field_name' => $campo,
-        'entity_type' => 'node',
-        'bundle' => 'struttura_organizzativa',
-        'label' => 'Competenze (Amministrazione Trasparente)',
-        'description' => 'Competenze dell\'organo o dell\'ufficio, per la pagina "Articolazione degli uffici" di Amministrazione Trasparente e i dati dello schema ANAC art. 13. Se vuoto si usa la descrizione breve.',
-        'required' => FALSE,
-      ])->save();
-      $form = \Drupal::service('entity_display.repository')->getFormDisplay('node', 'struttura_organizzativa');
-      $peso = $form->getComponent('field_abstract')['weight'] ?? 0;
-      $form->setComponent($campo, ['type' => 'string_textarea', 'weight' => $peso + 1, 'settings' => ['rows' => 3]])->save();
-      $esito[] = 'campo Competenze (Amministrazione Trasparente) aggiunto alle strutture organizzative';
-    }
-  }
-
   module_set_weight('custom_config_keryx', 1);
-  $esito[] = 'peso del modulo impostato a 1 (dopo keryx)';
-
   $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
   foreach (['art13_organi', 'art13_uffici'] as $chiave) {
     if ($config->get($chiave) === NULL) {
@@ -465,6 +434,24 @@ function _custom_config_keryx_articolazione() {
     }
   }
   $config->save();
+  return (string) t('Articolazione degli uffici: peso del modulo impostato a 1 (dopo keryx).');
+}
 
-  return (string) t('Articolazione degli uffici: @esito.', ['@esito' => implode('; ', $esito)]);
+/**
+ * Rimuove il campo "Competenze (Amministrazione Trasparente)" delle strutture.
+ *
+ * Le competenze degli uffici per l'art. 13 sono ora la descrizione breve, già
+ * presente e obbligatoria in ogni struttura: un campo in più andava tenuto
+ * allineato a mano.
+ */
+function custom_config_keryx_update_10010() {
+  $campo = \Drupal\field\Entity\FieldConfig::loadByName('node', 'struttura_organizzativa', 'field_competenze_at');
+  if ($campo) {
+    $campo->delete();
+  }
+  $storage = FieldStorageConfig::loadByName('node', 'field_competenze_at');
+  if ($storage && !$storage->getBundles()) {
+    $storage->delete();
+  }
+  return (string) t('Campo Competenze (Amministrazione Trasparente) rimosso: le competenze sono la descrizione breve delle strutture.');
 }

@@ -831,22 +831,3 @@ function custom_config_keryx_node_access_records_alter(array &$grants, NodeInter
 function custom_config_keryx_form_keryx_admin_settings_alter(array &$form, FormStateInterface $form_state, $form_id) {
   \Drupal\custom_config_keryx\Form\AlboSettingsAlter::alter($form, $form_state);
 }
-
-/**
- * Implements hook_entity_form_display_alter().
- *
- * Campo "Competenze (Amministrazione Trasparente)" nel modulo delle strutture
- * organizzative, dopo la descrizione breve. Aggiunto al volo e non salvato
- * nella configurazione: custom_config riapplica il proprio modulo delle
- * strutture dopo ogni "drush updb" e lo toglierebbe.
- */
-function custom_config_keryx_entity_form_display_alter(\Drupal\Core\Entity\Display\EntityFormDisplayInterface $form_display, array $context) {
-  if ($context['entity_type'] !== 'node' || $context['bundle'] !== 'struttura_organizzativa' || $form_display->getComponent('field_competenze_at')) {
-    return;
-  }
-  if (!\Drupal\field\Entity\FieldConfig::loadByName('node', 'struttura_organizzativa', 'field_competenze_at')) {
-    return;
-  }
-  $peso = $form_display->getComponent('field_abstract')['weight'] ?? 0;
-  $form_display->setComponent('field_competenze_at', ['type' => 'string_textarea', 'weight' => $peso + 1, 'settings' => ['rows' => 3, 'placeholder' => '']]);
-}
