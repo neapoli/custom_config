@@ -89,7 +89,7 @@ class DatiStrutturatiController extends ControllerBase {
     if ($righe === NULL) {
       throw new NotFoundHttpException();
     }
-    $nome = 'bilancio-' . $tipo . '-' . $esercizio;
+    $nome = ($tipo === 'indicatori' ? 'indicatori-bilancio-' : 'bilancio-' . $tipo . '-') . $esercizio;
     if ($formato === 'csv') {
       $response = new CacheableResponse(Bilanci::csv($righe), 200, [
         'Content-Type' => 'text/csv; charset=UTF-8',

@@ -565,9 +565,10 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
       $senzaMessaggio[(int) $termine->id()] = TRUE;
     }
     // Obblighi 9522 e 9524 "Bilancio preventivo/consuntivo" (art. 29, c. 1): dati di entrate
-    // e spese per esercizio, con grafico e download CSV/JSON, prima dei documenti.
-    $tipoBilancio = array_search((int) $termine->id(), array_map(fn($t) => $t[0], \Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci::TIPI), TRUE);
-    if ($tipoBilancio !== FALSE) {
+    // e spese per esercizio; 9526 "Piano degli indicatori" (art. 29, c. 2): quadro integrativo
+    // degli indicatori. Con download CSV/JSON, prima dei documenti.
+    $tipoBilancio = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci::tipoObbligo((int) $termine->id());
+    if ($tipoBilancio !== NULL) {
       $bilanci = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci::build($tipoBilancio);
       if (isset($bilanci['#markup'])) {
         $variables['header']['custom_config_keryx_bilanci'] = $bilanci;

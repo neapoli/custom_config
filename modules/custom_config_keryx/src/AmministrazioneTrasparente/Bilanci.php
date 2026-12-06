@@ -24,6 +24,12 @@ use Drupal\Core\Url;
  * Esercizi pubblicati (art. 8, c. 3: cinque anni dal 1° gennaio dell'anno successivo a
  * quello della pubblicazione): il programma annuale è approvato entro l'anno precedente
  * all'esercizio o all'inizio dell'esercizio, il conto consuntivo nell'anno successivo.
+ *
+ * Art. 29, c. 2: Piano degli indicatori e dei risultati attesi di bilancio (obbligo 9526).
+ * Il D.I. 129/2018 non prevede un piano degli indicatori per le scuole: la pagina riporta
+ * le relazioni sullo stato di attuazione del programma annuale (art. 10) e, da questa
+ * classe, il quadro integrativo degli indicatori calcolati dal conto finanziario di
+ * ciascun esercizio pubblicato (e dal programma annuale iniziale per le variazioni).
  */
 class Bilanci {
 
@@ -32,6 +38,7 @@ class Bilanci {
    */
   const PREVENTIVO = 9522;
   const CONSUNTIVO = 9524;
+  const INDICATORI = 9526;
 
   /**
    * Tipi di bilancio: obbligo, modello, nome.
@@ -79,6 +86,39 @@ class Bilanci {
     'riscosso' => ['Somme riscosse', 'Somme pagate'],
     'residuo' => ['Rimaste da riscuotere', 'Rimaste da pagare'],
   ];
+
+  /**
+   * Indicatori del quadro integrativo: codice => [nome, formula, unità].
+   */
+  const INDICATORI_QUADRO = [
+    'variazioni' => ['Variazioni al programma annuale', 'Programmazione definitiva delle entrate rispetto al programma annuale approvato (differenza in percentuale)', '%'],
+    'capacita_accertamento' => ['Capacità di accertamento delle entrate', 'Somme accertate / programmazione definitiva delle entrate, esclusi l\'avanzo di amministrazione (aggregato 01)', '%'],
+    'capacita_riscossione' => ['Capacità di riscossione', 'Somme riscosse / somme accertate', '%'],
+    'capacita_impegno' => ['Capacità di impegno delle spese', 'Somme impegnate / programmazione definitiva di attività, progetti e gestioni economiche (aggregati A, P e G)', '%'],
+    'capacita_pagamento' => ['Capacità di pagamento', 'Somme pagate / somme impegnate', '%'],
+    'risultato_competenza' => ['Risultato di competenza', 'Somme accertate meno somme impegnate (negativo: disavanzo)', '€'],
+    'residui_attivi' => ['Residui attivi dell\'esercizio', 'Somme accertate e non riscosse', '€'],
+    'residui_passivi' => ['Residui passivi dell\'esercizio', 'Somme impegnate e non pagate', '€'],
+    'quota_stato' => ['Quota dei finanziamenti dello Stato', 'Aggregato 03 / totale delle somme accertate', '%'],
+    'quota_ue' => ['Quota dei finanziamenti dell\'Unione europea', 'Aggregato 02 / totale delle somme accertate', '%'],
+    'quota_territorio' => ['Quota di enti locali, altre istituzioni e privati', 'Aggregati 05 e 06 / totale delle somme accertate', '%'],
+    'quota_progetti' => ['Quota della spesa per progetti', 'Aggregato P / totale delle somme impegnate', '%'],
+  ];
+
+  /**
+   * Tipo gestito per un obbligo keryx (preventivo, consuntivo, indicatori).
+   */
+  public static function tipoObbligo(int $obbligo): ?string {
+    if ($obbligo === self::INDICATORI) {
+      return 'indicatori';
+    }
+    foreach (self::TIPI as $tipo => $t) {
+      if ($t[0] === $obbligo) {
+        return $tipo;
+      }
+    }
+    return NULL;
+  }
 
   /**
    * Tutti i dati caricati, dal più recente.
@@ -147,6 +187,9 @@ class Bilanci {
    * Pagina 9522 o 9524: un riquadro per esercizio, il più recente aperto.
    */
   public static function build(string $tipo): array {
+    if ($tipo === 'indicatori') {
+      return self::buildIndicatori();
+    }
     $e = fn($s) => Html::escape((string) $s);
     [, $modello, $nome] = self::TIPI[$tipo];
     $esercizi = self::pubblicati($tipo);
@@ -249,6 +292,9 @@ class Bilanci {
    *   NULL se l'esercizio non è pubblicato.
    */
   public static function esporta(string $tipo, string $esercizio): ?array {
+    if ($tipo === 'indicatori') {
+      return self::esportaIndicatori($esercizio);
+    }
     $esercizi = self::pubblicati($tipo);
     if ($esercizio !== 'tutti') {
       $esercizi = array_values(array_filter($esercizi, fn($d) => (string) $d['esercizio'] === $esercizio));
@@ -279,6 +325,141 @@ class Bilanci {
           $riga['rimasto_da_riscuotere_pagare'] = $n($v['residuo'] ?? NULL);
         }
         $righe[] = $riga;
+      }
+    }
+    return $righe;
+  }
+
+  /**
+   * Valori degli indicatori di un conto consuntivo.
+   *
+   * @param array $h
+   *   Conto consuntivo (Modello H).
+   * @param array|null $a
+   *   Programma annuale dello stesso esercizio (Modello A), se caricato.
+   *
+   * @return array
+   *   Codice => valore (NULL se non calcolabile).
+   */
+  public static function indicatori(array $h, ?array $a): array {
+    $somma = function (array $d, string $sezione, string $k, ?array $codici = NULL, array $esclusi = []) {
+      $t = 0.0;
+      foreach ($d['voci'] as $v) {
+        if ($v['sezione'] === $sezione && (int) $v['livello'] === 1 && ($codici === NULL || in_array($v['codice'], $codici, TRUE)) && !in_array($v['codice'], $esclusi, TRUE)) {
+          $t += (float) ($v[$k] ?? 0);
+        }
+      }
+      return round($t, 2);
+    };
+    $accE = $somma($h, 'entrate', 'accertato');
+    $impS = $somma($h, 'spese', 'accertato');
+    $prevE = $a ? $somma($a, 'entrate', 'programmato') : 0.0;
+    return [
+      'variazioni' => $prevE ? round(($somma($h, 'entrate', 'programmato') - $prevE) / $prevE * 100, 2) : NULL,
+      'capacita_accertamento' => self::percentuale($somma($h, 'entrate', 'accertato', NULL, ['01']), $somma($h, 'entrate', 'programmato', NULL, ['01'])),
+      'capacita_riscossione' => self::percentuale($somma($h, 'entrate', 'riscosso'), $accE),
+      'capacita_impegno' => self::percentuale($somma($h, 'spese', 'accertato', ['A', 'P', 'G']), $somma($h, 'spese', 'programmato', ['A', 'P', 'G'])),
+      'capacita_pagamento' => self::percentuale($somma($h, 'spese', 'riscosso'), $impS),
+      'risultato_competenza' => round($accE - $impS, 2),
+      'residui_attivi' => round($accE - $somma($h, 'entrate', 'riscosso'), 2),
+      'residui_passivi' => round($impS - $somma($h, 'spese', 'riscosso'), 2),
+      'quota_stato' => self::percentuale($somma($h, 'entrate', 'accertato', ['03']), $accE),
+      'quota_ue' => self::percentuale($somma($h, 'entrate', 'accertato', ['02']), $accE),
+      'quota_territorio' => self::percentuale($somma($h, 'entrate', 'accertato', ['05', '06']), $accE),
+      'quota_progetti' => self::percentuale($somma($h, 'spese', 'accertato', ['P']), $impS),
+    ];
+  }
+
+  /**
+   * Conti consuntivi pubblicati con i loro indicatori, dal più recente.
+   *
+   * @return array
+   *   Esercizio => codice => valore.
+   */
+  protected static function quadro(): array {
+    $preventivi = [];
+    foreach (self::dati() as $d) {
+      if ($d['tipo'] === 'preventivo') {
+        $preventivi[(int) $d['esercizio']] = $d;
+      }
+    }
+    $quadro = [];
+    foreach (self::pubblicati('consuntivo') as $h) {
+      $quadro[(int) $h['esercizio']] = self::indicatori($h, $preventivi[(int) $h['esercizio']] ?? NULL);
+    }
+    return $quadro;
+  }
+
+  /**
+   * Valore di un indicatore formattato.
+   */
+  protected static function valore(?float $v, string $unita): string {
+    if ($v === NULL) {
+      return '–';
+    }
+    return $unita === '%' ? number_format($v, 2, ',', '.') . '%' : self::euro($v);
+  }
+
+  /**
+   * Pagina 9526: quadro integrativo degli indicatori, un esercizio per colonna.
+   */
+  protected static function buildIndicatori(): array {
+    $e = fn($s) => Html::escape((string) $s);
+    $quadro = self::quadro();
+    $build = [];
+    if ($quadro) {
+      $anni = array_keys($quadro);
+      $testa = '<th scope="col">Indicatore</th>';
+      foreach ($anni as $anno) {
+        $testa .= '<th scope="col" class="text-end">' . $anno . '</th>';
+      }
+      $corpo = '';
+      foreach (self::INDICATORI_QUADRO as $codice => [$nome, $formula, $unita]) {
+        $corpo .= '<tr><th scope="row" class="fw-semibold">' . $e($nome) . '<br><span class="small fw-normal text-secondary">' . $e($formula) . '</span></th>';
+        foreach ($anni as $anno) {
+          $v = $quadro[$anno][$codice];
+          $corpo .= '<td class="text-end text-nowrap align-top">' . self::valore($v, $unita) . ($unita === '%' && $codice !== 'variazioni' ? self::barra($v) : '') . '</td>';
+        }
+        $corpo .= '</tr>';
+      }
+      $html = '<h2 class="h4">Quadro integrativo di monitoraggio degli indicatori di bilancio</h2>'
+        . '<p>Indicatori calcolati dal conto finanziario (Modello H) di ciascun esercizio pubblicato e, per le variazioni, dal programma annuale approvato (Modello A): realizzazione delle entrate e delle spese, risultato e composizione (D.Lgs. 33/2013, art. 29, c. 2; D.I. 129/2018, artt. 10 e 22). Gli importi da cui sono calcolati sono nelle pagine del bilancio preventivo e consuntivo. Le relazioni sullo stato di attuazione del programma annuale sono elencate sotto.</p>'
+        . '<p>' . self::scarica('indicatori', 'tutti', 'Quadro degli indicatori') . '</p>'
+        . '<div class="table-responsive"><table class="table table-sm"><caption>Indicatori di bilancio per esercizio finanziario</caption><thead><tr>' . $testa . '</tr></thead><tbody>' . $corpo . '</tbody></table></div>';
+      $build = [
+        '#markup' => Markup::create('<section class="section pt-5 pb-0 full-width custom-config-keryx-bilanci"><div class="container"><div class="row variable-gutters"><div class="col-12">' . $html . '</div></div></div></section>'),
+        '#weight' => 100,
+      ];
+    }
+    (new CacheableMetadata())
+      ->addCacheableDependency(\Drupal::config('custom_config_keryx.settings'))
+      ->setCacheMaxAge(86400)
+      ->applyTo($build);
+    return $build;
+  }
+
+  /**
+   * Righe del quadro degli indicatori per l'esportazione.
+   */
+  protected static function esportaIndicatori(string $esercizio): ?array {
+    $quadro = self::quadro();
+    if ($esercizio !== 'tutti') {
+      if (!isset($quadro[(int) $esercizio])) {
+        return NULL;
+      }
+      $quadro = [(int) $esercizio => $quadro[(int) $esercizio]];
+    }
+    $righe = [];
+    foreach ($quadro as $anno => $valori) {
+      foreach (self::INDICATORI_QUADRO as $codice => [$nome, $formula, $unita]) {
+        $righe[] = [
+          'esercizio' => $anno,
+          'codice' => $codice,
+          'indicatore' => $nome,
+          'formula' => $formula,
+          'unita' => $unita === '%' ? 'percentuale' : 'euro',
+          'valore' => $valori[$codice] === NULL ? NULL : (float) $valori[$codice],
+        ];
       }
     }
     return $righe;

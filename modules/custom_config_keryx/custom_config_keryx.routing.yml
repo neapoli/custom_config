@@ -54,6 +54,6 @@ custom_config_keryx.dati_bilanci:
     esercizio: 'tutti'
   requirements:
     _permission: 'access content'
-    tipo: 'preventivo|consuntivo'
+    tipo: 'preventivo|consuntivo|indicatori'
     formato: 'csv|json'
     esercizio: '\d{4}|tutti'
