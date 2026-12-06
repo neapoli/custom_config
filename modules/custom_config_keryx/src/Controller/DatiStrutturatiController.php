@@ -5,6 +5,7 @@ namespace Drupal\custom_config_keryx\Controller;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -76,6 +77,33 @@ class DatiStrutturatiController extends ControllerBase {
     ]);
     $response->addCacheableDependency(\Drupal::config('custom_config_keryx.settings'));
     $response->getCacheableMetadata()->addCacheTags(['node_list:struttura_organizzativa', 'node_list:persona']);
+    return $response;
+  }
+
+
+  /**
+   * Bilanci (art. 29): entrate e spese di un esercizio o di tutti, in CSV o JSON.
+   */
+  public function bilanci(string $tipo, string $formato, string $esercizio): CacheableResponse {
+    $righe = Bilanci::esporta($tipo, $esercizio);
+    if ($righe === NULL) {
+      throw new NotFoundHttpException();
+    }
+    $nome = 'bilancio-' . $tipo . '-' . $esercizio;
+    if ($formato === 'csv') {
+      $response = new CacheableResponse(Bilanci::csv($righe), 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="' . $nome . '.csv"',
+      ]);
+    }
+    else {
+      $response = new CacheableResponse(json_encode($righe, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION), 200, [
+        'Content-Type' => 'application/json; charset=UTF-8',
+        'Content-Disposition' => 'inline; filename="' . $nome . '.json"',
+      ]);
+    }
+    $response->addCacheableDependency(\Drupal::config('custom_config_keryx.settings'));
+    $response->getCacheableMetadata()->setCacheMaxAge(86400);
     return $response;
   }
 

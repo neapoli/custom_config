@@ -115,3 +115,52 @@ custom_config_keryx.settings:
         sequence:
           type: integer
           label: 'Anno'
+    bilanci_dati:
+      type: sequence
+      label: 'Bilanci (art. 29 D.Lgs. 33/2013): entrate e spese per esercizio'
+      sequence:
+        type: mapping
+        mapping:
+          esercizio:
+            type: integer
+            label: 'Esercizio finanziario'
+          tipo:
+            type: string
+            label: 'preventivo (programma annuale) o consuntivo (conto finanziario)'
+          modello:
+            type: string
+            label: 'Modello di origine (A, H) o "inserito a mano"'
+          voci:
+            type: sequence
+            label: 'Aggregati (livello 1) e voci (livello 2)'
+            sequence:
+              type: mapping
+              mapping:
+                sezione:
+                  type: string
+                  label: 'entrate o spese'
+                livello:
+                  type: integer
+                  label: 'Livello'
+                codice:
+                  type: string
+                  label: 'Codice'
+                descrizione:
+                  type: string
+                  label: 'Descrizione'
+                programmato:
+                  type: float
+                  nullable: true
+                  label: 'Importo previsto (preventivo) o programmazione definitiva (consuntivo)'
+                accertato:
+                  type: float
+                  nullable: true
+                  label: 'Somme accertate (entrate) o impegnate (spese)'
+                riscosso:
+                  type: float
+                  nullable: true
+                  label: 'Somme riscosse (entrate) o pagate (spese)'
+                residuo:
+                  type: float
+                  nullable: true
+                  label: 'Rimaste da riscuotere o da pagare'

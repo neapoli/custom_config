@@ -458,7 +458,7 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('premi_usr_url') === NULL) {
     $config->set('premi_usr_url', '');
   }
-  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => []] as $chiave => $vuoto) {
+  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => []] as $chiave => $vuoto) {
     if ($config->get($chiave) === NULL) {
       $config->set($chiave, $vuoto);
     }
@@ -537,4 +537,12 @@ function custom_config_keryx_update_10015() {
 function custom_config_keryx_update_10016() {
   _custom_config_keryx_articolazione();
   return (string) t('Sovvenzioni, contributi, sussidi, vantaggi economici: aggiunta la situazione per annualità con gli anni confermati senza atti.');
+}
+
+/**
+ * Bilanci (art. 29): dati di entrate e spese per esercizio in forma sintetica e aperta.
+ */
+function custom_config_keryx_update_10017() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Bilanci: aggiunti i dati di entrate e spese per esercizio (D.Lgs. 33/2013, art. 29, c. 1) nelle impostazioni di keryx.');
 }

@@ -45,3 +45,15 @@ custom_config_keryx.dati_procedimenti:
     _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::procedimenti'
   requirements:
     _permission: 'access content'
+
+# Amministrazione Trasparente: bilanci (art. 29), dati di entrate e spese in CSV e JSON.
+custom_config_keryx.dati_bilanci:
+  path: '/at-dati-strutturati/bilanci/{tipo}/{formato}/{esercizio}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::bilanci'
+    esercizio: 'tutti'
+  requirements:
+    _permission: 'access content'
+    tipo: 'preventivo|consuntivo'
+    formato: 'csv|json'
+    esercizio: '\d{4}|tutti'

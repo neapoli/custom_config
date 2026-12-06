@@ -8,6 +8,7 @@ use Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Annualita;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -207,6 +208,9 @@ class AlboSettingsAlter {
 
       // Sovvenzioni (artt. 26 e 27): anni confermati senza atti.
       $form['at']['annualita'] = static::annualita($config);
+
+      // Bilanci (art. 29): entrate e spese per esercizio.
+      $form['at']['bilanci'] = static::bilanci();
 
       // Organi e uffici previsti dalla norma che mancano tra le strutture organizzative.
       $mancanti = Organigramma::mancanti();
@@ -410,6 +414,137 @@ class AlboSettingsAlter {
   }
 
   /**
+   * Riquadro "Bilanci (art. 29)".
+   */
+  protected static function bilanci(): array {
+    $dati = Bilanci::dati();
+    $riquadro = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => t('Bilanci: entrate e spese per esercizio (art. 29) – @n esercizi', ['@n' => count($dati)]),
+      '#description' => t('Dati delle pagine "Bilancio preventivo" e "Bilancio consuntivo" in forma sintetica, con grafico e download CSV/JSON (D.Lgs. 33/2013, art. 29, c. 1). Programma annuale: importi del Modello A. Conto consuntivo: programmazione definitiva, somme accertate/impegnate e riscosse/pagate del Modello H (conto finanziario). Le pagine mostrano gli esercizi ancora in pubblicazione (art. 8, c. 3). I PDF dei modelli si pubblicano come documenti con l\'obbligo "Bilancio preventivo" o "Bilancio consuntivo".'),
+      '#tree' => TRUE,
+    ];
+    $riquadro['elenco'] = [
+      '#type' => 'table',
+      '#header' => [t('Esercizio'), t('Bilancio'), t('Fonte'), t('Voci'), t('Sulle pagine'), t('Elimina')],
+      '#empty' => t('Nessun esercizio inserito.'),
+    ];
+    foreach ($dati as $d) {
+      $chiave = $d['esercizio'] . '-' . $d['tipo'];
+      $riquadro['elenco'][$chiave] = [
+        'esercizio' => ['#markup' => (string) $d['esercizio']],
+        'tipo' => ['#markup' => Bilanci::TIPI[$d['tipo']][2]],
+        'fonte' => ['#markup' => $d['modello'] === 'manuale' ? t('inserito a mano (solo aggregati)') : t('Modello @m', ['@m' => $d['modello']])],
+        'voci' => ['#markup' => (string) count($d['voci'])],
+        'pubblicato' => ['#markup' => (int) $d['esercizio'] >= Bilanci::primoEsercizio($d['tipo']) ? t('sì') : t('no (oltre i cinque anni)')],
+        'elimina' => ['#type' => 'checkbox', '#title' => t('Elimina @e @t', ['@e' => $d['esercizio'], '@t' => $d['tipo']]), '#title_display' => 'invisible'],
+      ];
+    }
+    $riquadro['nuovo'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Inserisci un esercizio (sostituisce i dati già presenti dello stesso esercizio e bilancio)'),
+      '#description' => t('Importi degli aggregati in euro, es. 24080,67; lasciare vuoti quelli senza importo. Per il programma annuale compilare solo la prima colonna: il totale delle entrate deve essere uguale al totale delle spese (compresa la disponibilità da programmare Z). Le somme rimaste da riscuotere o da pagare si calcolano da sole.'),
+    ];
+    $riquadro['nuovo']['esercizio'] = ['#type' => 'number', '#title' => t('Esercizio finanziario'), '#min' => 2000, '#max' => (int) date('Y') + 1, '#size' => 6];
+    $riquadro['nuovo']['tipo'] = [
+      '#type' => 'radios',
+      '#title' => t('Bilancio'),
+      '#options' => ['preventivo' => t('Programma annuale (Modello A)'), 'consuntivo' => t('Conto consuntivo (Modello H)')],
+      '#default_value' => 'preventivo',
+    ];
+    $riquadro['nuovo']['importi'] = [
+      '#type' => 'table',
+      '#header' => [t('Aggregato'), t('Previsto (A) / programmazione definitiva (H)'), t('Accertato / impegnato (solo H)'), t('Riscosso / pagato (solo H)')],
+    ];
+    foreach (Bilanci::AGGREGATI as $sezione => $aggregati) {
+      foreach ($aggregati as $codice => $nome) {
+        $riga = $sezione . '-' . $codice;
+        $riquadro['nuovo']['importi'][$riga]['nome'] = ['#markup' => ($sezione === 'entrate' ? t('Entrate') : t('Spese')) . ' ' . $codice . ' – ' . $nome];
+        foreach (['programmato' => t('Previsto o programmato'), 'accertato' => t('Accertato o impegnato'), 'riscosso' => t('Riscosso o pagato')] as $k => $titolo) {
+          $riquadro['nuovo']['importi'][$riga][$k] = ['#type' => 'textfield', '#size' => 12, '#title' => t('@t: @a', ['@t' => $titolo, '@a' => $nome]), '#title_display' => 'invisible'];
+        }
+      }
+    }
+    return $riquadro;
+  }
+
+  /**
+   * Esercizio inserito a mano nel riquadro Bilanci, o NULL se non compilato.
+   */
+  protected static function bilancioNuovo(FormStateInterface $form_state, bool $errori = FALSE): ?array {
+    $nuovo = $form_state->getValue(['bilanci', 'nuovo']) ?? [];
+    $esercizio = trim((string) ($nuovo['esercizio'] ?? ''));
+    $tipo = $nuovo['tipo'] ?? 'preventivo';
+    $voci = [];
+    $compilati = 0;
+    foreach ($nuovo['importi'] ?? [] as $riga => $valori) {
+      [$sezione, $codice] = explode('-', $riga, 2);
+      $voce = ['sezione' => $sezione, 'livello' => 1, 'codice' => $codice, 'descrizione' => Bilanci::AGGREGATI[$sezione][$codice], 'programmato' => NULL, 'accertato' => NULL, 'riscosso' => NULL, 'residuo' => NULL];
+      foreach (['programmato', 'accertato', 'riscosso'] as $k) {
+        $v = static::importo($valori[$k] ?? '');
+        if (is_float($v) && is_nan($v)) {
+          if ($errori) {
+            $form_state->setErrorByName("bilanci][nuovo][importi][$riga][$k", t('Importo non valido: @a.', ['@a' => $valori[$k]]));
+          }
+          $v = NULL;
+        }
+        if ($v !== NULL) {
+          $compilati++;
+          if ($tipo === 'preventivo' && $k !== 'programmato' && $errori) {
+            $form_state->setErrorByName("bilanci][nuovo][importi][$riga][$k", t('Per il programma annuale si compila solo la prima colonna.'));
+          }
+        }
+        $voce[$k] = $v;
+      }
+      if ($tipo === 'consuntivo' && $voce['accertato'] !== NULL) {
+        $voce['residuo'] = round($voce['accertato'] - ($voce['riscosso'] ?? 0), 2);
+      }
+      if ($tipo === 'preventivo') {
+        $voce['accertato'] = $voce['riscosso'] = NULL;
+      }
+      $voci[] = $voce;
+    }
+    if ($esercizio === '' && !$compilati) {
+      return NULL;
+    }
+    if ($errori) {
+      if ($esercizio === '') {
+        $form_state->setErrorByName('bilanci][nuovo][esercizio', t('Bilanci: indicare l\'esercizio finanziario degli importi inseriti.'));
+      }
+      elseif (!$compilati) {
+        $form_state->setErrorByName('bilanci][nuovo][importi', t('Bilanci: inserire almeno un importo per l\'esercizio @e.', ['@e' => $esercizio]));
+      }
+      if ($tipo === 'preventivo' && $compilati) {
+        $somma = fn($s) => round(array_sum(array_map(fn($v) => $v['programmato'] ?? 0, array_filter($voci, fn($v) => $v['sezione'] === $s))), 2);
+        if ($somma('entrate') !== $somma('spese')) {
+          $form_state->setErrorByName('bilanci][nuovo][importi', t('Programma annuale: il totale delle entrate (@e) è diverso dal totale delle spese (@s).', ['@e' => Bilanci::euro($somma('entrate')), '@s' => Bilanci::euro($somma('spese'))]));
+        }
+      }
+    }
+    return ['esercizio' => (int) $esercizio, 'tipo' => $tipo, 'modello' => 'manuale', 'voci' => $voci];
+  }
+
+  /**
+   * Dati dei bilanci dopo il salvataggio: esercizi eliminati e inserito.
+   */
+  protected static function bilanciSalvati(FormStateInterface $form_state): array {
+    $dati = \Drupal::config(static::SETTINGS)->get('bilanci_dati') ?? [];
+    if (!$form_state->hasValue('bilanci')) {
+      return $dati;
+    }
+    $elimina = array_keys(array_filter(array_map(fn($r) => $r['elimina'] ?? 0, $form_state->getValue(['bilanci', 'elenco']) ?: [])));
+    $nuovo = static::bilancioNuovo($form_state);
+    $dati = array_values(array_filter($dati, fn($d) => !in_array($d['esercizio'] . '-' . $d['tipo'], $elimina, TRUE)
+      && !($nuovo && (int) $d['esercizio'] === $nuovo['esercizio'] && $d['tipo'] === $nuovo['tipo'])));
+    if ($nuovo) {
+      $dati[] = $nuovo;
+    }
+    usort($dati, fn($a, $b) => [$b['esercizio'], $a['tipo']] <=> [$a['esercizio'], $b['tipo']]);
+    return $dati;
+  }
+
+  /**
    * Importo inserito (es. "71.679,89", "71679,89", "71679.89") come numero, o NULL.
    */
   protected static function importo($v): ?float {
@@ -484,6 +619,9 @@ class AlboSettingsAlter {
         $form_state->setErrorByName('premi_art20', t('Ogni anno scolastico va inserito una sola volta.'));
       }
     }
+    if ($form_state->hasValue('bilanci')) {
+      static::bilancioNuovo($form_state, TRUE);
+    }
     $bandi = array_filter($form_state->getValue('tipologie_bandi_concorso') ?? []);
     $conflitto = array_intersect($bandi, array_merge(array_filter($form_state->getValue('tipologie_solo_at') ?? []), array_filter($form_state->getValue('tipologie_non_pubblicabili') ?? [])));
     if ($conflitto) {
@@ -519,6 +657,7 @@ class AlboSettingsAlter {
       ->set('procedimenti_potere_sostitutivo', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo')))
       ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
       ->set('dichiarazioni_strutture', array_map('intval', array_values(array_filter($form_state->getValue('dichiarazioni_strutture') ?? []))))
+      ->set('bilanci_dati', static::bilanciSalvati($form_state))
       ->set('annualita_nessun_atto', array_filter(array_map(fn($anni) => array_map('intval', array_values(array_filter($anni ?? []))), $form_state->getValue(['annualita', 'annualita_nessun_atto']) ?? $form_state->getValue('annualita_nessun_atto') ?? [])))
       ->save();
 
