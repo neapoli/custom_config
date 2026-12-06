@@ -402,6 +402,8 @@ class AlboSettingsAlter {
         '#title' => t('@voce: anni senza atti', ['@voce' => $titolo]),
         '#options' => array_combine($anni, $anni),
         '#default_value' => Annualita::confermati($obbligo),
+        // Caselle degli anni su una riga (non container-inline, che aggiunge ":" alle etichette).
+        '#attributes' => ['style' => 'display:flex;flex-wrap:wrap;column-gap:2rem'],
       ];
     }
     return $riquadro;
