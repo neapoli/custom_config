@@ -106,3 +106,12 @@ custom_config_keryx.settings:
       label: 'Uffici responsabili delle dichiarazioni sostitutive e dell''acquisizione d''ufficio (art. 35, c. 3)'
       sequence:
         type: integer
+    annualita_nessun_atto:
+      type: sequence
+      label: 'Anni confermati senza atti, per obbligo (Situazione per annualità)'
+      sequence:
+        type: sequence
+        label: 'Anni'
+        sequence:
+          type: integer
+          label: 'Anno'

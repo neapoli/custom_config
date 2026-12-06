@@ -7,6 +7,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\Annualita;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -204,6 +205,9 @@ class AlboSettingsAlter {
       // Attività e procedimenti (art. 35).
       $form['at']['procedimenti'] = static::procedimenti($config, $strutture);
 
+      // Sovvenzioni (artt. 26 e 27): anni confermati senza atti.
+      $form['at']['annualita'] = static::annualita($config);
+
       // Organi e uffici previsti dalla norma che mancano tra le strutture organizzative.
       $mancanti = Organigramma::mancanti();
       if ($mancanti) {
@@ -381,6 +385,29 @@ class AlboSettingsAlter {
   }
 
   /**
+   * Riquadro "Situazione per annualità".
+   */
+  protected static function annualita($config): array {
+    $riquadro = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => t('Sovvenzioni, contributi, sussidi: situazione per annualità'),
+      '#description' => t('Per ogni anno degli ultimi cinque, le pagine mostrano i documenti pubblicati con quell\'obbligo oppure, se qui è confermato, la dichiarazione che non sono stati adottati atti. Senza documenti né conferma l\'anno risulta "Dato in corso di verifica". Confermare solo gli anni verificati con la segreteria.'),
+      '#tree' => TRUE,
+    ];
+    $anni = Annualita::anni();
+    foreach (Annualita::VOCI as $obbligo => [$titolo]) {
+      $riquadro['annualita_nessun_atto'][$obbligo] = [
+        '#type' => 'checkboxes',
+        '#title' => t('@voce: anni senza atti', ['@voce' => $titolo]),
+        '#options' => array_combine($anni, $anni),
+        '#default_value' => Annualita::confermati($obbligo),
+      ];
+    }
+    return $riquadro;
+  }
+
+  /**
    * Importo inserito (es. "71.679,89", "71679,89", "71679.89") come numero, o NULL.
    */
   protected static function importo($v): ?float {
@@ -490,6 +517,7 @@ class AlboSettingsAlter {
       ->set('procedimenti_potere_sostitutivo', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo')))
       ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
       ->set('dichiarazioni_strutture', array_map('intval', array_values(array_filter($form_state->getValue('dichiarazioni_strutture') ?? []))))
+      ->set('annualita_nessun_atto', array_filter(array_map(fn($anni) => array_map('intval', array_values(array_filter($anni ?? []))), $form_state->getValue(['annualita', 'annualita_nessun_atto']) ?? $form_state->getValue('annualita_nessun_atto') ?? [])))
       ->save();
 
     // keryx salva "tassi_assenza_trimestrali_auto" al posto del codice AUSA

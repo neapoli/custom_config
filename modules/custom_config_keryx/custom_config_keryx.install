@@ -458,7 +458,7 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('premi_usr_url') === NULL) {
     $config->set('premi_usr_url', '');
   }
-  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => []] as $chiave => $vuoto) {
+  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => []] as $chiave => $vuoto) {
     if ($config->get($chiave) === NULL) {
       $config->set($chiave, $vuoto);
     }
@@ -529,4 +529,12 @@ function custom_config_keryx_update_10014() {
 function custom_config_keryx_update_10015() {
   _custom_config_keryx_articolazione();
   return (string) t('Attività e procedimenti: aggiunte le impostazioni delle tipologie di procedimento e degli uffici per le dichiarazioni sostitutive.');
+}
+
+/**
+ * Sovvenzioni (artt. 26 e 27): situazione per annualità, anni confermati senza atti.
+ */
+function custom_config_keryx_update_10016() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Sovvenzioni, contributi, sussidi, vantaggi economici: aggiunta la situazione per annualità con gli anni confermati senza atti.');
 }

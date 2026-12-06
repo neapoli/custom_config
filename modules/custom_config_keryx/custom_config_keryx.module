@@ -558,6 +558,12 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
           ->applyTo($variables);
       }
     }
+    // Obblighi 9520 e 9521 "Sovvenzioni" (artt. 26 e 27): situazione per annualità, dopo la
+    // descrizione e prima dei documenti; sostituisce il messaggio "Nessun dato".
+    if (isset(\Drupal\custom_config_keryx\AmministrazioneTrasparente\Annualita::VOCI[(int) $termine->id()])) {
+      $variables['header']['custom_config_keryx_annualita'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Annualita::build((int) $termine->id());
+      $senzaMessaggio[(int) $termine->id()] = TRUE;
+    }
     // Obbligo 9483 "Recapiti dell'ufficio responsabile" (art. 35, c. 3): recapiti degli uffici
     // scelti nelle impostazioni, sopra le schede delle strutture elencate da keryx.
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::OBBLIGO_RECAPITI) {
