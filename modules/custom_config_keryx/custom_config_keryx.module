@@ -601,11 +601,12 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     // e spese per esercizio; 9526 "Piano degli indicatori" (art. 29, c. 2): quadro integrativo
     // degli indicatori. Con download CSV/JSON, prima dei documenti.
     // Obblighi 9539, 9540 e 9541 (art. 33): tempi di pagamento e debito scaduto dai dati RGS
-    // della Piattaforma dei crediti commerciali, prima dei documenti della scuola.
+    // della Piattaforma dei crediti commerciali, dopo i documenti della scuola (indicatori e
+    // prospetti pubblicati dall'Istituto), come confronto.
     if (\Drupal\custom_config_keryx\AmministrazioneTrasparente\TempiPagamento::gestisce((int) $termine->id())) {
       $pcc = \Drupal\custom_config_keryx\AmministrazioneTrasparente\TempiPagamento::build((int) $termine->id());
       if (isset($pcc['#markup'])) {
-        $variables['header']['custom_config_keryx_pcc'] = $pcc;
+        $variables['footer']['custom_config_keryx_pcc'] = $pcc;
         $senzaMessaggio[(int) $termine->id()] = TRUE;
       }
       else {

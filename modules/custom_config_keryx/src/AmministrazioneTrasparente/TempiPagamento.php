@@ -19,7 +19,7 @@ use Drupal\Core\Render\Markup;
  *
  * I dati sono nelle impostazioni di keryx (chiave pcc_dati), caricati dal kit di migrazione
  * (15-pagamenti/pcc_rgs.py, dal codice IPA della sede legale) con importa_pcc.php. Le pagine
- * li mostrano prima dei documenti della scuola (indicatori calcolati dalla segreteria).
+ * li mostrano dopo i documenti della scuola (indicatori e prospetti dell'Istituto), come confronto.
  * Periodi mostrati: anno in corso e quattro precedenti (art. 8, c. 3).
  */
 class TempiPagamento {
@@ -165,7 +165,7 @@ class TempiPagamento {
       $corpo .= '<td>' . self::fonte($r) . '</td></tr>';
     }
     return '<h2 class="h4">Debito commerciale scaduto dalla Piattaforma dei crediti commerciali</h2>'
-      . '<p>Debito commerciale scaduto e non pagato alla fine di ciascun trimestre, pubblicato dalla Ragioneria generale dello Stato per singola amministrazione (L. 145/2018, art. 1, c. 869; D.Lgs. 33/2013, art. 33). La nota indica se l\'importo è stato comunicato dall\'Istituto o calcolato dalla Piattaforma. Il numero delle imprese creditrici non è nei dati della Ragioneria: è indicato nei documenti dell\'Istituto elencati sotto. Fonte: <a href="' . Html::escape(self::FONTE) . '" target="_blank">RGS – Dati per singola amministrazione</a>.</p>'
+      . '<p>Debito commerciale scaduto e non pagato alla fine di ciascun trimestre, pubblicato dalla Ragioneria generale dello Stato per singola amministrazione (L. 145/2018, art. 1, c. 869; D.Lgs. 33/2013, art. 33). La nota indica se l\'importo è stato comunicato dall\'Istituto o calcolato dalla Piattaforma. Il numero delle imprese creditrici non è nei dati della Ragioneria. Fonte: <a href="' . Html::escape(self::FONTE) . '" target="_blank">RGS – Dati per singola amministrazione</a>.</p>'
       . '<div class="table-responsive"><table class="table table-sm"><caption>Debito commerciale scaduto a fine trimestre</caption><thead><tr>'
       . '<th scope="col">Trimestre</th><th scope="col">Alla data</th><th scope="col" class="text-end">Debito scaduto</th><th scope="col">Nota</th><th scope="col">Fonte</th>'
       . '</tr></thead><tbody>' . $corpo . '</tbody></table></div>';
