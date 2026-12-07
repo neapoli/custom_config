@@ -471,6 +471,26 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     }
     return;
   }
+  // Obbligo 9532 "Carta dei servizi e standard di qualità" (D.Lgs. 33/2013, art. 32, c. 1): le
+  // scuole pubblicano il PTOF al posto della carta dei servizi (delibera ANAC 430/2016, allegato
+  // 2); il PTOF è nel portale Unica (L. 107/2015, art. 1, c. 17): collegamento diretto alla sua
+  // pagina, dall'indirizzo Scuola in chiaro della sede legale, come keryx fa per 9459 e 9460.
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === 9532 && ($variables['view_mode'] ?? '') === 'full') {
+    $variables['#cache']['tags'][] = 'node_list:luogo';
+    $ptof = _custom_config_keryx_url_ptof();
+    if ($ptof) {
+      $variables['content']['btn_unica'] = [
+        '#type' => 'markup',
+        '#markup' => \Drupal\Core\Render\Markup::create(sprintf(
+          '<p class="p-5 border w-75">Le istituzioni scolastiche pubblicano il Piano triennale dell\'offerta formativa (PTOF) al posto della carta dei servizi (delibera ANAC 430/2016, allegato 2). Il PTOF dell\'Istituto è pubblicato nel portale Unica del Ministero dell\'istruzione e del merito (L. 107/2015, art. 1, c. 17).<br><a class="btn btn-xs btn-primary my-4" href="%s" target="_blank" title="Vai al PTOF nel portale Unica - Scuola in chiaro">Piano triennale dell\'offerta formativa (PTOF) – Unica, Scuola in chiaro</a></p>',
+          htmlspecialchars($ptof, ENT_QUOTES, 'UTF-8')
+        )),
+        '#weight' => 100,
+      ];
+      $variables['item_show'] = TRUE;
+    }
+    return;
+  }
   if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === 9461 && ($variables['view_mode'] ?? '') === 'full') {
     $keryx = \Drupal::config('keryx.settings');
     $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
@@ -539,6 +559,10 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     $senzaMessaggio = [\Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::OBBLIGO => TRUE];
     if ($keryx->get('tassi_assenza_trimestrali_auto')) {
       $senzaMessaggio[9461] = TRUE;
+    }
+    // Obbligo 9532: assolto con il collegamento al PTOF nel portale Unica.
+    if (_custom_config_keryx_url_ptof()) {
+      $senzaMessaggio[9532] = TRUE;
     }
     $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
     // Obblighi 9471 e 9472 "Performance" (art. 20): dati dei premi per anno scolastico e
@@ -1010,4 +1034,16 @@ function custom_config_keryx_views_query_alter(\Drupal\views\ViewExecutable $vie
   if (!empty($view->custom_config_keryx_strutture) && $query instanceof \Drupal\views\Plugin\views\query\Sql) {
     $query->addWhere(1, 'node_field_data.nid', $view->custom_config_keryx_strutture, 'IN');
   }
+}
+
+/**
+ * Indirizzo della pagina PTOF nel portale Unica, dalla sede legale (Scuola in chiaro).
+ *
+ * Usato dall'obbligo 9532 "Carta dei servizi e standard di qualità": le scuole pubblicano
+ * il PTOF (delibera ANAC 430/2016, allegato 2; L. 107/2015, art. 1, c. 17).
+ */
+function _custom_config_keryx_url_ptof(): ?string {
+  $sede = \Drupal\keryx\Helper\Helper::getDatiSedeLegale();
+  $url = trim((string) ($sede['url_unica_scuola_in_chiaro'] ?? ''));
+  return $url === '' ? NULL : rtrim($url, '/') . '/ptof/';
 }
