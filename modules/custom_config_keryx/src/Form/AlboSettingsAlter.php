@@ -374,7 +374,8 @@ class AlboSettingsAlter {
     ];
     $riquadro['procedimenti_potere_sostitutivo_url'] = [
       '#type' => 'url',
-      '#title' => t('Provvedimento di individuazione (indirizzo)'),
+      '#title' => t('Pagina di riferimento del titolare del potere sostitutivo (provvedimento di individuazione o recapiti)'),
+      '#description' => t('Usata anche nelle pagine dell\'accesso civico (D.Lgs. 33/2013, art. 5).'),
       '#default_value' => $config->get('procedimenti_potere_sostitutivo_url') ?? '',
       '#maxlength' => 2048,
     ];

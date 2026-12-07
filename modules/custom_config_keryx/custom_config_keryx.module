@@ -471,6 +471,13 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     }
     return;
   }
+  // Obblighi 9565, 9566, 9568, 9569, 9570 (Altri contenuti): accesso civico semplice e
+  // generalizzato, catalogo dei dati, riutilizzo, obiettivi di accessibilità.
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && \Drupal\custom_config_keryx\AmministrazioneTrasparente\AltriContenuti::gestisce((int) $term->id()) && ($variables['view_mode'] ?? '') === 'full') {
+    $variables['content']['custom_config_keryx_altri_contenuti'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\AltriContenuti::riquadro((int) $term->id());
+    $variables['item_show'] = TRUE;
+    return;
+  }
   // Obbligo 9542 "IBAN e pagamenti informatici" (D.Lgs. 33/2013, art. 36): pagamenti solo con
   // pagoPA / Pago in Rete e dati per la fatturazione elettronica dalla sede legale.
   if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Pagamenti::IBAN && ($variables['view_mode'] ?? '') === 'full') {
@@ -566,6 +573,10 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     $senzaMessaggio = [\Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::OBBLIGO => TRUE];
     if ($keryx->get('tassi_assenza_trimestrali_auto')) {
       $senzaMessaggio[9461] = TRUE;
+    }
+    // Obblighi di Altri contenuti assolti dai riquadri generici (accesso civico, catalogo...).
+    foreach ([9565, 9566, 9568, 9569, 9570] as $obbligoRiquadro) {
+      $senzaMessaggio[$obbligoRiquadro] = TRUE;
     }
     // Obbligo 9542: assolto dal riquadro su pagoPA e fatturazione elettronica.
     $senzaMessaggio[\Drupal\custom_config_keryx\AmministrazioneTrasparente\Pagamenti::IBAN] = TRUE;
