@@ -471,6 +471,13 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     }
     return;
   }
+  // Obbligo 9542 "IBAN e pagamenti informatici" (D.Lgs. 33/2013, art. 36): pagamenti solo con
+  // pagoPA / Pago in Rete e dati per la fatturazione elettronica dalla sede legale.
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Pagamenti::IBAN && ($variables['view_mode'] ?? '') === 'full') {
+    $variables['content']['custom_config_keryx_pagamenti'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Pagamenti::build();
+    $variables['item_show'] = TRUE;
+    return;
+  }
   // Obbligo 9532 "Carta dei servizi e standard di qualità" (D.Lgs. 33/2013, art. 32, c. 1): le
   // scuole pubblicano il PTOF al posto della carta dei servizi (delibera ANAC 430/2016, allegato
   // 2); il PTOF è nel portale Unica (L. 107/2015, art. 1, c. 17): collegamento diretto alla sua
@@ -560,6 +567,8 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     if ($keryx->get('tassi_assenza_trimestrali_auto')) {
       $senzaMessaggio[9461] = TRUE;
     }
+    // Obbligo 9542: assolto dal riquadro su pagoPA e fatturazione elettronica.
+    $senzaMessaggio[\Drupal\custom_config_keryx\AmministrazioneTrasparente\Pagamenti::IBAN] = TRUE;
     // Obbligo 9532: assolto con il collegamento al PTOF nel portale Unica.
     if (_custom_config_keryx_url_ptof()) {
       $senzaMessaggio[9532] = TRUE;
