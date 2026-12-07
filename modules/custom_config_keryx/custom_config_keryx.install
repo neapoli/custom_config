@@ -458,7 +458,7 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('premi_usr_url') === NULL) {
     $config->set('premi_usr_url', '');
   }
-  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => []] as $chiave => $vuoto) {
+  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => [], 'pcc_dati' => []] as $chiave => $vuoto) {
     if ($config->get($chiave) === NULL) {
       $config->set($chiave, $vuoto);
     }
@@ -545,4 +545,12 @@ function custom_config_keryx_update_10016() {
 function custom_config_keryx_update_10017() {
   _custom_config_keryx_articolazione();
   return (string) t('Bilanci: aggiunti i dati di entrate e spese per esercizio (D.Lgs. 33/2013, art. 29, c. 1) nelle impostazioni di keryx.');
+}
+
+/**
+ * Tempi di pagamento e debito scaduto dai dati RGS della PCC (art. 33): chiave pcc_dati.
+ */
+function custom_config_keryx_update_10018() {
+  _custom_config_keryx_articolazione();
+  return (string) t('Pagamenti: aggiunti i tempi di pagamento e il debito scaduto dai dati della Piattaforma dei crediti commerciali (D.Lgs. 33/2013, art. 33) nelle impostazioni di keryx.');
 }

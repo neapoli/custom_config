@@ -600,6 +600,20 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     // Obblighi 9522 e 9524 "Bilancio preventivo/consuntivo" (art. 29, c. 1): dati di entrate
     // e spese per esercizio; 9526 "Piano degli indicatori" (art. 29, c. 2): quadro integrativo
     // degli indicatori. Con download CSV/JSON, prima dei documenti.
+    // Obblighi 9539, 9540 e 9541 (art. 33): tempi di pagamento e debito scaduto dai dati RGS
+    // della Piattaforma dei crediti commerciali, prima dei documenti della scuola.
+    if (\Drupal\custom_config_keryx\AmministrazioneTrasparente\TempiPagamento::gestisce((int) $termine->id())) {
+      $pcc = \Drupal\custom_config_keryx\AmministrazioneTrasparente\TempiPagamento::build((int) $termine->id());
+      if (isset($pcc['#markup'])) {
+        $variables['header']['custom_config_keryx_pcc'] = $pcc;
+        $senzaMessaggio[(int) $termine->id()] = TRUE;
+      }
+      else {
+        \Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($variables)
+          ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($pcc))
+          ->applyTo($variables);
+      }
+    }
     $tipoBilancio = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci::tipoObbligo((int) $termine->id());
     if ($tipoBilancio !== NULL) {
       $bilanci = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci::build($tipoBilancio);

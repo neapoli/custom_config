@@ -115,6 +115,74 @@ custom_config_keryx.settings:
         sequence:
           type: integer
           label: 'Anno'
+    pcc_dati:
+      type: sequence
+      label: 'Tempi di pagamento e debito scaduto (art. 33 D.Lgs. 33/2013) dai dati RGS della Piattaforma dei crediti commerciali'
+      sequence:
+        type: mapping
+        mapping:
+          tipo:
+            type: string
+            label: 'tempi o debito'
+          anno:
+            type: integer
+            label: 'Anno'
+          periodo:
+            type: string
+            label: 'T1, S1, M9, A (tempi: fatture cumulate dal 1° gennaio) o T1-T4 (debito)'
+          data:
+            type: string
+            label: 'Fine del trimestre (debito)'
+          fonte:
+            type: uri
+            label: 'File RGS'
+          presente:
+            type: boolean
+            label: 'Istituto presente nel file RGS'
+          denominazione:
+            type: string
+            nullable: true
+            label: 'Denominazione nel file RGS'
+          fatture:
+            type: integer
+            nullable: true
+            label: 'Numero di fatture'
+          importo:
+            type: float
+            nullable: true
+            label: 'Importo delle fatture'
+          non_commerciale:
+            type: float
+            nullable: true
+            label: 'Importo non commerciale'
+          dovuto:
+            type: float
+            nullable: true
+            label: 'Importo commerciale dovuto'
+          pagato:
+            type: float
+            nullable: true
+            label: 'Importo pagato'
+          tmp:
+            type: float
+            nullable: true
+            label: 'Tempo medio ponderato di pagamento (giorni)'
+          tmr:
+            type: float
+            nullable: true
+            label: 'Tempo medio ponderato di ritardo (giorni)'
+          pagamenti_al:
+            type: string
+            nullable: true
+            label: 'Pagamenti registrati fino al'
+          debito:
+            type: float
+            nullable: true
+            label: 'Debito commerciale scaduto'
+          nota:
+            type: string
+            nullable: true
+            label: 'Nota RGS'
     bilanci_dati:
       type: sequence
       label: 'Bilanci (art. 29 D.Lgs. 33/2013): entrate e spese per esercizio'
