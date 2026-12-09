@@ -70,3 +70,15 @@ custom_config_keryx.perlapa_zip:
   options:
     _admin_route: TRUE
     no_cache: TRUE
+
+# Guida alla pubblicazione: cosa va all'albo, in Amministrazione Trasparente, cosa non si pubblica.
+custom_config_keryx.guida:
+  path: '/admin/config/ouitoulia/keryx/guida'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\GuidaController::pagina'
+    _title: 'Guida alla pubblicazione'
+  requirements:
+    # Chi pubblica documenti
+    _permission: 'create documento content'
+  options:
+    _admin_route: TRUE

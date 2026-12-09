@@ -70,7 +70,7 @@ class AlboSettingsAlter {
       ];
     }
     $albo = &$form['albo'];
-    $albo['#description'] = t('Impostazioni dell\'Albo online, secondo il Regolamento dell\'albo.');
+    $albo['#description'] = t('Impostazioni dell\'Albo online, secondo il Regolamento dell\'albo. Le regole si leggono anche nella <a href=":guida">Guida alla pubblicazione</a>, per chi pubblica.', [':guida' => Url::fromRoute('custom_config_keryx.guida')->toString()]);
 
     // Riquadri chiusi, con un riepilogo nel titolo: la scheda resta corta.
     $albo['regole'] = [

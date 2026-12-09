@@ -1,0 +1,108 @@
+{#
+/**
+ * @file
+ * Guida alla pubblicazione per chi pubblica sul sito.
+ *
+ * Variabili (dalle impostazioni della scheda "Albo online" di keryx):
+ * - durata_ordinaria, durata_massima: giorni di pubblicazione all'albo.
+ * - non_pubblicabili, solo_at, bandi_concorso: nomi delle tipologie.
+ * - responsabili: ruoli che consultano l'albo storico.
+ * - impostazioni_url: pagina delle impostazioni, se l'utente vi accede.
+ */
+#}
+{% set elenco_vuoto = 'nessuna tipologia indicata nelle impostazioni' %}
+<div class="guida-pubblicazione">
+
+  <p>Sul sito si pubblica solo ciò che una norma prevede, e solo con i dati necessari. Pubblicare significa diffondere: chiunque legge, copia e ritrova il documento, anche dopo anni.</p>
+
+  <h2>Tre domande prima di pubblicare</h2>
+  <ol>
+    <li><strong>C'è una norma che prevede di pubblicare questo atto?</strong> Se non c'è, l'atto con dati personali non si pubblica (D.Lgs. 196/2003, art. 2-ter; Garante, Linee guida 243/2014).</li>
+    <li><strong>Dove va: Albo online o Amministrazione Trasparente?</strong> Sono due cose diverse, con norme, durate e regole diverse.</li>
+    <li><strong>Quali dati servono davvero?</strong> Solo quelli necessari allo scopo; mai dati sulla salute, recapiti, codici fiscali, IBAN, firme autografe scansionate.</li>
+  </ol>
+  <p>Togliere il nome dal titolo non basta: se dagli altri dati si risale alla persona (posto in graduatoria, date, classe), il dato è comunque personale (GDPR, art. 4).</p>
+
+  <h2>Albo online: gli atti di pubblicità legale</h2>
+  <p>All'albo vanno gli atti che producono effetti verso terzi e che una norma chiede di rendere pubblici (L. 69/2009, art. 32). Restano pubblicati {{ durata_ordinaria }} giorni, salvo una durata diversa prevista dalla norma (al massimo {{ durata_massima }}), poi passano all'albo storico, riservato ai responsabili della pubblicazione.</p>
+  <table>
+    <thead><tr><th>Atto</th><th>Norma</th><th>Attenzione a</th></tr></thead>
+    <tbody>
+      <tr><td>Delibere del Consiglio di istituto</td><td>D.Lgs. 297/1994, art. 43</td><td>niente nomi di alunni o famiglie</td></tr>
+      <tr><td>Convocazioni degli organi collegiali</td><td>D.Lgs. 297/1994, artt. 42-43</td><td>—</td></tr>
+      <tr><td>Elezioni degli organi collegiali (indizione, liste, eletti)</td><td>O.M. 215/1991</td><td>solo i dati previsti</td></tr>
+      <tr><td>Avvisi e bandi di selezione (esperti, tutor, personale, alunni)</td><td>L. 69/2009, art. 32; D.Lgs. 165/2001, art. 7, c. 6</td><td>nessun dato dei candidati nell'avviso</td></tr>
+      <tr><td>Graduatorie e loro esiti</td><td>norme sulle graduatorie</td><td>solo nome, cognome e punteggio; mai recapiti o motivi personali di esclusione</td></tr>
+      <tr><td>Interpelli per le supplenze</td><td>disciplina ministeriale delle supplenze</td><td>—</td></tr>
+      <tr><td>Decreti e determine del Dirigente con effetti verso terzi</td><td>L. 69/2009, art. 32</td><td>niente dati personali non necessari</td></tr>
+    </tbody>
+  </table>
+  <p>I bandi per il reclutamento di personale e le graduatorie finali, alla fine della pubblicazione all'albo, passano in Amministrazione Trasparente, «Bandi di concorso», per cinque anni (D.Lgs. 33/2013, artt. 8 e 19). Il sito lo fa da solo per le tipologie: {{ bandi_concorso ? bandi_concorso|join(', ') : elenco_vuoto }}.</p>
+  <p>Un atto pubblicato per errore non si cancella né si modifica di nascosto: si annulla con la funzione «Annulla atto», indicando la motivazione. L'annullamento resta visibile.</p>
+
+  <h2>Amministrazione Trasparente: non all'albo</h2>
+  <p>Gli atti di trasparenza vanno nella loro sezione di Amministrazione Trasparente, indicando l'obbligo di pubblicazione: restano pubblicati 5 anni dal 1° gennaio successivo (D.Lgs. 33/2013, art. 8) e sono trovabili dai motori di ricerca. Dal 1° gennaio 2024 gli atti di gara si pubblicano tramite la Banca dati nazionale dei contratti pubblici (BDNCP) e il collegamento in Amministrazione Trasparente.</p>
+  <table>
+    <thead><tr><th>Atto</th><th>Sezione</th><th>Norma</th></tr></thead>
+    <tbody>
+      <tr><td>Decisioni a contrarre, affidamenti, ordini, contratti di forniture e servizi</td><td>Bandi di gara e contratti</td><td>D.Lgs. 36/2023, artt. 17 e 28; delibera ANAC 264/2023 (mod. 601/2023); D.Lgs. 33/2013, art. 37; D.I. 129/2018, art. 48</td></tr>
+      <tr><td>Nomina e CV delle commissioni di gara</td><td>Bandi di gara e contratti › Commissioni giudicatrici</td><td>D.Lgs. 36/2023, artt. 28 e 93</td></tr>
+      <tr><td>Incarichi a esperti esterni (RSPP, DPO, psicologi, formatori)</td><td>Consulenti e collaboratori</td><td>D.Lgs. 33/2013, art. 15 (estremi, CV, compenso; 3 anni dalla fine)</td></tr>
+      <tr><td>Programma annuale e conto consuntivo</td><td>Bilanci</td><td>D.Lgs. 33/2013, art. 29</td></tr>
+      <tr><td>Contratto integrativo d'istituto</td><td>Personale › Contrattazione integrativa</td><td>D.Lgs. 33/2013, art. 21</td></tr>
+      <tr><td>Regolamenti, manuale di gestione documentale</td><td>Disposizioni generali › Atti generali</td><td>D.Lgs. 33/2013, art. 12; Linee guida AgID sul documento informatico</td></tr>
+      <tr><td>Atto di indirizzo, PTOF</td><td>Disposizioni generali › Atti generali › Documenti di programmazione strategico-gestionale</td><td>D.Lgs. 33/2013, art. 12</td></tr>
+      <tr><td>Indicatore di tempestività dei pagamenti</td><td>Pagamenti</td><td>D.Lgs. 33/2013, art. 33</td></tr>
+      <tr><td>Dati sul personale a tempo determinato</td><td>Personale › Personale non a tempo indeterminato</td><td>D.Lgs. 33/2013, art. 17 (solo dati aggregati)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Cosa non si pubblica</h2>
+  <p>Non si pubblicano gli atti con dati personali per cui nessuna norma prevede la pubblicazione. I casi più frequenti:</p>
+  <table>
+    <thead><tr><th>Atto</th><th>Dove va invece</th><th>Norma</th></tr></thead>
+    <tbody>
+      <tr><td>Contratto individuale di lavoro e suoi dati di dettaglio (graduatoria, posto, ore, sede, codice fiscale)</td><td>Archivio interno e canali soliti (SIDI, comunicazioni obbligatorie). Se la scuola, sentito il DPO, pubblica il contratto all'albo: {{ durata_ordinaria }} giorni, solo «Contratto a tempo determinato – Cognome Nome», senza allegato</td><td>D.Lgs. 196/2003, art. 2-ter; Garante 243/2014; in Amministrazione Trasparente solo dati aggregati (D.Lgs. 33/2013, art. 17)</td></tr>
+      <tr><td>Lettere e decreti di incarico al personale interno (progetti PNRR, FSE+, PON)</td><td>Comunicazione a Perla PA</td><td>D.Lgs. 165/2001, art. 53, c. 14; D.Lgs. 33/2013, art. 18</td></tr>
+      <tr><td>Piani di lavoro e organizzazione con i nominativi</td><td>Solo uso interno</td><td>Garante 243/2014</td></tr>
+      <tr><td>Assenze, sostituzioni, orari nominativi dei docenti</td><td>Registro elettronico, area riservata</td><td>Garante, provv. 26 febbraio 2026</td></tr>
+      <tr><td>Dati di alunni (disabilità, BES, provvedimenti disciplinari)</td><td>Mai sul sito</td><td>GDPR, art. 9; Garante 243/2014</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Perla PA non riguarda i contratti di supplenza:</strong> raccoglie gli incarichi aggiuntivi conferiti ai dipendenti e gli incarichi a consulenti; i contratti di assunzione non ci vanno.</p>
+
+  <h2>Regole pratiche</h2>
+  <ul>
+    <li><strong>Titolo:</strong> descrive l'atto, con la sola iniziale maiuscola e le sigle in maiuscolo («Decisione a contrarre n. 79/2026 – acquisto di manuali», non «DECISIONE A CONTRARRE N. 79/2026…»). Nessun nome di persona, salvo che la norma lo richieda (eletti, esperti esterni in Amministrazione Trasparente).</li>
+    <li><strong>Tipologia:</strong> scegliere quella giusta, perché decide se il documento va all'albo, in Amministrazione Trasparente o resta non pubblicato.</li>
+    <li><strong>Allegati:</strong> PDF nativi e accessibili, non scansioni (L. 4/2004, art. 11; Linee guida AgID sull'accessibilità); firmati digitalmente quando l'atto lo richiede. Prima di caricare, oscurare i dati non necessari: codici fiscali, indirizzi, telefoni, IBAN, firme autografe.</li>
+    <li><strong>Durata:</strong> all'albo {{ durata_ordinaria }} giorni, salvo una norma diversa; in Amministrazione Trasparente 5 anni, ma senza scadenza per gli atti che restano validi finché non vengono sostituiti (regolamenti, accordi).</li>
+    <li><strong>Graduatorie:</strong> solo nome, cognome e punteggio; niente data di nascita, recapiti, titoli dichiarati o motivi personali di esclusione.</li>
+  </ul>
+
+  <h2>Cosa fa già il sito</h2>
+  <ul>
+    <li><strong>Tipologie non pubblicabili</strong> ({{ non_pubblicabili ? non_pubblicabili|join(', ') : elenco_vuoto }}): il documento si salva sempre non pubblicato, anche se si spunta «Pubblicato», riceve il numero di registro e resta nell'albo storico.</li>
+    <li><strong>Tipologie solo Amministrazione Trasparente</strong> ({{ solo_at ? solo_at|join(', ') : elenco_vuoto }}): il sito chiede l'obbligo di pubblicazione e il documento non entra nell'albo.</li>
+    <li><strong>Albo online:</strong> mostra solo gli atti con numero di protocollo, non scaduti e senza obbligo di Amministrazione Trasparente.</li>
+    <li><strong>Numero di registro:</strong> assegnato automaticamente alla prima pubblicazione, progressivo per anno, non modificabile.</li>
+    <li><strong>Durata:</strong> se manca la data di fine pubblicazione, o supera i {{ durata_massima }} giorni, il sito applica {{ durata_ordinaria }} giorni; se l'ultimo giorno è festivo, la scadenza slitta al primo giorno lavorativo.</li>
+    <li><strong>Scadenza:</strong> alla data di fine pubblicazione l'atto esce dall'albo e i suoi allegati non sono più scaricabili dal pubblico.</li>
+    <li><strong>Albo storico:</strong> consultabile solo dai responsabili della pubblicazione ({{ responsabili ? responsabili|join(', ') : 'solo l\'amministratore' }}); gli altri non vedono gli atti scaduti né quelli non pubblicabili.</li>
+    <li><strong>Motori di ricerca:</strong> le pagine dell'albo non vengono indicizzate; quelle di Amministrazione Trasparente sì.</li>
+    <li><strong>Nomi nel titolo:</strong> se il titolo sembra contenere un nome di persona, il sito avvisa al salvataggio.</li>
+  </ul>
+  {% if impostazioni_url %}
+    <p>Tipologie, durate e responsabili si cambiano nelle <a href="{{ impostazioni_url }}">impostazioni di keryx</a>, scheda «Albo online».</p>
+  {% endif %}
+
+  <h2>Riferimenti normativi</h2>
+  <ul>
+    <li><strong>Pubblicità legale:</strong> L. 69/2009, art. 32.</li>
+    <li><strong>Dati personali:</strong> Regolamento (UE) 2016/679 (GDPR), artt. 4, 5, 6, 9; D.Lgs. 196/2003, art. 2-ter; Garante, <a href="https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/3134436">Linee guida in materia di trattamento di dati personali per finalità di pubblicità e trasparenza (provv. 243/2014)</a>; Garante, <a href="https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/10233242">provvedimento del 26 febbraio 2026</a>.</li>
+    <li><strong>Trasparenza:</strong> D.Lgs. 33/2013, artt. 8, 12, 15, 17, 18, 19, 21, 29, 33, 37; delibera ANAC 430/2016 (scuole); delibere ANAC 495/2024 e 481/2025 (schemi di pubblicazione).</li>
+    <li><strong>Contratti pubblici:</strong> D.Lgs. 36/2023, artt. 17, 20, 23, 27, 28, 93, come modificato dal D.Lgs. 209/2024; delibera ANAC 264/2023, modificata dalla 601/2023; D.I. 129/2018, art. 48.</li>
+    <li><strong>Scuola:</strong> D.Lgs. 297/1994, artt. 42-43; O.M. 215/1991; D.Lgs. 165/2001, artt. 7, c. 6, e 53, c. 14.</li>
+    <li><strong>Documenti e accessibilità:</strong> L. 4/2004, art. 11; <a href="https://www.agid.gov.it/it/linee-guida">Linee guida AgID</a> sul documento informatico e sull'accessibilità.</li>
+  </ul>
+</div>

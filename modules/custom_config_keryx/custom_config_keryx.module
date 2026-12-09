@@ -5,6 +5,7 @@ use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Url;
 use Drupal\datetime\Plugin\Field\FieldType\DateTimeItemInterface;
 use Drupal\node\NodeInterface;
 
@@ -304,15 +305,32 @@ function _custom_config_keryx_release_registro_lock(EntityInterface $node) {
 /**
  * Implements hook_theme().
  *
- * Template dell'albo storico con lo stesso aspetto dell'albo online del tema
- * skenografia (la vista e il percorso diversi non ne ereditano i template).
+ * Template della guida alla pubblicazione e, con il tema skenografia, template
+ * dell'albo storico con lo stesso aspetto dell'albo online (la vista e il
+ * percorso diversi non ne ereditano i template).
  */
 function custom_config_keryx_theme($existing, $type, $theme, $path) {
-  if (!\Drupal::service('theme_handler')->themeExists('skenografia')) {
-    return [];
-  }
   $templates = \Drupal::service('extension.list.module')->getPath('custom_config_keryx') . '/templates';
-  return [
+  // Guida alla pubblicazione (GuidaController), con qualsiasi tema.
+  $temi = [
+    'custom_config_keryx_guida' => [
+      'variables' => [
+        'durata_ordinaria' => NULL,
+        'durata_massima' => NULL,
+        'non_pubblicabili' => [],
+        'solo_at' => [],
+        'bandi_concorso' => [],
+        'responsabili' => [],
+        'impostazioni_url' => NULL,
+      ],
+      'template' => 'custom-config-keryx-guida',
+      'path' => $templates,
+    ],
+  ];
+  if (!\Drupal::service('theme_handler')->themeExists('skenografia')) {
+    return $temi;
+  }
+  return $temi + [
     'views_view__albo_storico' => [
       'base hook' => 'views_view',
       'template' => 'views-view--albo-storico',
@@ -766,6 +784,15 @@ function custom_config_keryx_form_node_form_alter(array &$form, FormStateInterfa
   $node = $form_state->getFormObject()->getEntity();
   if (!$node instanceof NodeInterface || $node->bundle() !== 'documento' || !isset($form[CUSTOM_CONFIG_KERYX_REGISTRO_FIELD])) {
     return;
+  }
+  // Collegamento alla guida, in cima al form.
+  $guida = Url::fromRoute('custom_config_keryx.guida');
+  if ($guida->access()) {
+    $form['custom_config_keryx_guida'] = [
+      '#type' => 'item',
+      '#markup' => t('Prima di pubblicare: <a href=":guida" target="_blank">Guida alla pubblicazione</a> (cosa va all\'Albo online, cosa in Amministrazione Trasparente, cosa non si pubblica).', [':guida' => $guida->toString()]),
+      '#weight' => -100,
+    ];
   }
   $form['#entity_builders'][] = '_custom_config_keryx_durata_albo_builder';
   $form['#validate'][] = '_custom_config_keryx_tipologia_validate';

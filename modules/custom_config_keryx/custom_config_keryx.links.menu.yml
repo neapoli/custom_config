@@ -4,3 +4,10 @@ custom_config_keryx.albo_storico:
   route_name: view.albo_storico.pagina_albo_storico
   menu_name: azioni-principali
   weight: 5
+
+custom_config_keryx.guida:
+  title: 'Guida alla pubblicazione'
+  description: 'Cosa va all''Albo online, cosa in Amministrazione Trasparente e cosa non si pubblica, con le norme.'
+  parent: ouitolia.admin
+  route_name: custom_config_keryx.guida
+  weight: 1
