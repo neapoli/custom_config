@@ -212,6 +212,84 @@ class PerlaPa {
   }
 
   /**
+   * Attestazioni PDF dei documenti pubblicati, per anno di conferimento.
+   *
+   * L'anno è quello della cartella del PDF (attestazioni/<anno>/), cioè
+   * l'annoConferimento di PerlaPA. I documenti non pubblicati (incarichi tolti
+   * da PerlaPA) sono esclusi.
+   *
+   * @return array
+   *   [anno => [['file' => FileInterface, 'nodo' => NodeInterface], ...]],
+   *   dall'anno più recente.
+   */
+  public static function attestazioni(): array {
+    $storage = \Drupal::entityTypeManager()->getStorage('node');
+    $ids = $storage->getQuery()->accessCheck(FALSE)
+      ->condition('type', 'documento')
+      ->condition('status', 1)
+      ->condition('field_codice_identificativo', self::PREFISSO, 'STARTS_WITH')
+      ->exists('field_allegati')
+      ->sort('title')
+      ->execute();
+    $perAnno = [];
+    foreach ($storage->loadMultiple($ids) as $nodo) {
+      $file = $nodo->get('field_allegati')->entity;
+      if ($file instanceof FileInterface && preg_match('#/attestazioni/(\d{4})/#', $file->getFileUri(), $m)) {
+        $perAnno[(int) $m[1]][] = ['file' => $file, 'nodo' => $nodo];
+      }
+    }
+    krsort($perAnno);
+    return $perAnno;
+  }
+
+  /**
+   * ZIP delle attestazioni di un anno, con l'elenco in CSV.
+   *
+   * @return string|null
+   *   Percorso reale del file ZIP temporaneo (da cancellare dopo l'invio), o
+   *   NULL se l'anno non ha attestazioni.
+   */
+  public static function zip(int $anno): ?string {
+    $voci = self::attestazioni()[$anno] ?? [];
+    if (!$voci) {
+      return NULL;
+    }
+    $fs = \Drupal::service('file_system');
+    $percorso = $fs->realpath($fs->tempnam('temporary://', 'perlapa_'));
+    $zip = new \ZipArchive();
+    if (!$percorso || $zip->open($percorso, \ZipArchive::OVERWRITE) !== TRUE) {
+      throw new \RuntimeException('Impossibile creare il file ZIP delle attestazioni.');
+    }
+    $data = fn($nodo, $campo) => $nodo->get($campo)->value ? date('d/m/Y', strtotime($nodo->get($campo)->value)) : '';
+    $csv = fopen('php://temp', 'w+');
+    fputcsv($csv, ['Soggetto percettore', 'Ragione dell\'incarico', 'Estremi dell\'atto', 'Inizio', 'Fine', 'Compenso lordo', 'File', 'Pagina'], ';');
+    foreach ($voci as ['file' => $file, 'nodo' => $nodo]) {
+      $reale = $fs->realpath($file->getFileUri());
+      if (!$reale || !is_file($reale)) {
+        continue;
+      }
+      $zip->addFile($reale, $file->getFilename());
+      [$percettore, $ragione] = array_pad(explode(' – ', $nodo->label(), 2), 2, '');
+      $importo = $nodo->get('field_importo')->value;
+      fputcsv($csv, [
+        $percettore,
+        $ragione,
+        $nodo->get('field_protocollo')->value,
+        $data($nodo, 'field_data_inizio'),
+        $data($nodo, 'field_data_fine'),
+        $importo !== NULL ? number_format((float) $importo, 2, ',', '.') : '',
+        $file->getFilename(),
+        $nodo->toUrl('canonical', ['absolute' => TRUE])->toString(),
+      ], ';');
+    }
+    rewind($csv);
+    $zip->addFromString('elenco-attestazioni-' . $anno . '.csv', "\xEF\xBB\xBF" . stream_get_contents($csv));
+    fclose($csv);
+    $zip->close();
+    return $percorso;
+  }
+
+  /**
    * Crea o aggiorna il documento di un incarico.
    *
    * @return string

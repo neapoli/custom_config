@@ -72,8 +72,10 @@ class AlboSettingsAlter {
     $albo = &$form['albo'];
     $albo['#description'] = t('Impostazioni dell\'Albo online, secondo il Regolamento dell\'albo.');
 
+    // Riquadri chiusi, con un riepilogo nel titolo: la scheda resta corta.
     $albo['regole'] = [
-      '#type' => 'fieldset',
+      '#type' => 'details',
+      '#open' => FALSE,
       '#title' => t('Regole di pubblicazione per tipologia (art. 4)'),
       '#description' => t('Regole applicate al salvataggio dei documenti. Le tipologie non più presenti nel vocabolario vengono ignorate.'),
     ];
@@ -99,10 +101,23 @@ class AlboSettingsAlter {
       '#options' => $opzioni,
       '#default_value' => array_values(array_intersect($config->get('tipologie_bandi_concorso') ?? [], $opzioni)),
     ];
+    foreach (['tipologie_solo_at', 'tipologie_non_pubblicabili', 'tipologie_bandi_concorso'] as $chiave) {
+      $elenco = $albo['regole'][$chiave];
+      $scelte = count($elenco['#default_value']);
+      $albo['regole'][$chiave . '_gruppo'] = [
+        '#type' => 'details',
+        '#open' => FALSE,
+        '#title' => \Drupal::translation()->formatPlural($scelte, '@titolo (1 tipologia)', '@titolo (@count tipologie)', ['@titolo' => $elenco['#title']]),
+        '#description' => $elenco['#description'],
+        $chiave => ['#title_display' => 'invisible', '#description' => NULL] + $elenco,
+      ];
+      unset($albo['regole'][$chiave]);
+    }
 
     $albo['durata'] = [
-      '#type' => 'fieldset',
-      '#title' => t('Durata della pubblicazione (art. 5)'),
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => t('Durata della pubblicazione (art. 5): ordinaria @o giorni, massima @m giorni', ['@o' => _custom_config_keryx_durata_ordinaria(), '@m' => _custom_config_keryx_durata_massima()]),
       '#description' => t('Giorni interi e consecutivi dal giorno successivo alla pubblicazione; se l\'ultimo giorno è festivo la scadenza slitta al primo giorno lavorativo. Si applicano agli atti pubblicati dal form, non a quelli migrati.'),
     ];
     $albo['durata']['durata_ordinaria'] = [
@@ -129,7 +144,8 @@ class AlboSettingsAlter {
       }
     }
     $albo['responsabili'] = [
-      '#type' => 'fieldset',
+      '#type' => 'details',
+      '#open' => FALSE,
       '#title' => t('Responsabili della pubblicazione (artt. 8 e 9)'),
       '#description' => t('Ruoli che consultano l\'albo storico (atti scaduti e non pubblicabili, con dati personali) e che annullano gli atti. Gli altri ruoli, redazione compresa, non vedono gli atti non pubblicati. L\'amministratore ha già tutti i permessi.'),
       '#access' => \Drupal::currentUser()->hasPermission('administer permissions'),
@@ -266,6 +282,24 @@ class AlboSettingsAlter {
       '#limit_validation_errors' => [],
       '#access' => (bool) $ente,
     ];
+    // Un pulsante per anno: tutte le attestazioni PDF dell'anno in un ZIP con l'elenco CSV.
+    $zip = [];
+    foreach (PerlaPa::attestazioni() as $anno => $voci) {
+      $zip[$anno] = [
+        '#type' => 'link',
+        '#title' => \Drupal::translation()->formatPlural(count($voci), 'Scarica ZIP @anno (1 attestazione)', 'Scarica ZIP @anno (@count attestazioni)', ['@anno' => $anno]),
+        '#url' => Url::fromRoute('custom_config_keryx.perlapa_zip', ['anno' => $anno]),
+        '#attributes' => ['class' => ['button', 'button--small']],
+      ];
+    }
+    if ($zip) {
+      $riquadro['perlapa_zip'] = [
+        '#type' => 'fieldset',
+        '#title' => t('Attestazioni per anno di conferimento'),
+        '#description' => t('Scarica in un unico file ZIP i PDF delle attestazioni di insussistenza di conflitti di interesse dei documenti pubblicati, con l\'elenco degli incarichi in CSV: per l\'archivio o per i revisori dei conti.'),
+        'pulsanti' => $zip,
+      ];
+    }
     if ($esito) {
       $anni = [];
       foreach ($esito['per_anno'] ?? [] as $anno => $n) {

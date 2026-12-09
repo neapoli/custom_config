@@ -57,3 +57,16 @@ custom_config_keryx.dati_bilanci:
     tipo: 'preventivo|consuntivo|indicatori'
     formato: 'csv|json'
     esercizio: '\d{4}|tutti'
+
+# Consulenti e collaboratori: attestazioni PerlaPA di un anno in un unico ZIP (con elenco CSV).
+custom_config_keryx.perlapa_zip:
+  path: '/admin/config/ouitoulia/keryx/perlapa/attestazioni/{anno}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\PerlaPaController::zip'
+  requirements:
+    # Lo stesso permesso delle impostazioni di keryx
+    _permission: 'administer configuration'
+    anno: '\d{4}'
+  options:
+    _admin_route: TRUE
+    no_cache: TRUE
