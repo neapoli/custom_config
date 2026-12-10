@@ -21,19 +21,20 @@ use Drupal\node\NodeInterface;
 class Annualita {
 
   /**
-   * Obblighi gestiti: id => [titolo breve, introduzione, dichiarazione completa con %s
+   * Obblighi gestiti: id => [titolo breve, nota (solo ciò che la descrizione della voce
+   * non dice già; vuota se non serve), dichiarazione completa con %s
    * (gli anni confermati), dichiarazione breve del riquadro dell'anno].
    */
   const VOCI = [
     9520 => [
       'Criteri e modalità',
-      'Atti con i quali l\'Istituto determina i criteri e le modalità per la concessione di sovvenzioni, contributi, sussidi ed ausili finanziari e per l\'attribuzione di vantaggi economici di qualunque genere a persone ed enti pubblici e privati (D.Lgs. 33/2013, art. 26, c. 1; L. 241/1990, art. 12).',
+      '',
       'Non sono stati adottati atti relativi ai criteri e alle modalità di concessione di sovvenzioni, contributi, sussidi e vantaggi economici %s.',
       'Nessun atto adottato.',
     ],
     9521 => [
       'Atti di concessione',
-      'Atti di concessione di sovvenzioni, contributi, sussidi ed ausili finanziari e di vantaggi economici di qualunque genere di importo superiore a 1.000 euro nell\'anno solare allo stesso beneficiario, con le informazioni sui beneficiari (D.Lgs. 33/2013, artt. 26, cc. 2-4, e 27). Non sono pubblicati i dati identificativi delle persone fisiche da cui si possano ricavare informazioni sullo stato di salute o sulla situazione di disagio economico-sociale (art. 26, c. 4).',
+      'La soglia di 1.000 euro si riferisce all\'importo complessivo concesso allo stesso beneficiario nell\'anno solare (D.Lgs. 33/2013, art. 26, c. 3); per ogni atto sono indicate le informazioni dell\'art. 27. Non sono pubblicati i dati identificativi delle persone fisiche da cui si possano ricavare informazioni sullo stato di salute o sulla situazione di disagio economico-sociale (art. 26, c. 4).',
       'Non sono stati adottati atti di concessione di sovvenzioni, contributi, sussidi e vantaggi economici di importo superiore a 1.000 euro soggetti agli obblighi di pubblicazione %s (D.Lgs. 33/2013, art. 26, c. 2).',
       'Nessun atto di concessione sopra 1.000 €.',
     ],
@@ -94,7 +95,7 @@ class Annualita {
       }
       $schede .= '<div class="col"><div class="card card-bg rounded shadow-sm h-100"><div class="card-body"><h3 class="card-title h5">' . $anno . '</h3>' . $contenuto . '</div></div></div>';
     }
-    $html = '<p>' . $e($intro) . '</p>'
+    $html = ($intro !== '' ? '<p>' . $e($intro) . '</p>' : '')
       . '<h2 class="visually-hidden">Situazione per annualità</h2>'
       . '<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-5 g-3 mb-4">' . $schede . '</div>';
     // Dichiarazione completa, una sola volta, per gli anni confermati senza atti.
