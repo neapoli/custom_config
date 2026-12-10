@@ -333,6 +333,17 @@ class AlboSettingsAlter {
           'elenco' => ['#theme' => 'item_list', '#items' => $avvisi],
         ];
       }
+      // Curriculum vitae e dati sugli altri incarichi (art. 15, c. 1, lett. b e c): non sono
+      // in PerlaPA, vanno caricati come allegati nei documenti degli incarichi.
+      if (!empty($esito['senza_cv'])) {
+        $riquadro['senza_cv'] = [
+          '#type' => 'details',
+          '#open' => FALSE,
+          '#title' => \Drupal::translation()->formatPlural(count($esito['senza_cv']), 'Incarichi senza curriculum vitae e dichiarazione sugli altri incarichi (1)', 'Incarichi senza curriculum vitae e dichiarazione sugli altri incarichi (@count)'),
+          'testo' => ['#markup' => '<p>' . t('PerlaPA non contiene il curriculum vitae né i dati sugli altri incarichi, cariche e attività professionali (D.Lgs. 33/2013, art. 15, c. 1, lett. b e c): vanno caricati come allegati nel documento di ciascun incarico. L\'allineamento con PerlaPA li conserva.') . '</p>'],
+          'elenco' => ['#theme' => 'item_list', '#items' => $esito['senza_cv']],
+        ];
+      }
     }
     return $riquadro;
   }

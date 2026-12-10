@@ -121,7 +121,7 @@ class PerlaPa {
     $esito = [
       'data' => \Drupal::time()->getRequestTime(),
       'letti' => 0, 'creati' => 0, 'aggiornati' => 0, 'invariati' => 0, 'non_pubblicati' => 0, 'attestazioni' => 0,
-      'per_anno' => [], 'senza_attestazione' => [], 'doppioni' => [], 'errori' => [],
+      'per_anno' => [], 'senza_attestazione' => [], 'senza_cv' => [], 'doppioni' => [], 'errori' => [],
     ];
     $ente = self::codiceEnte();
     if (!$ente) {
@@ -183,8 +183,11 @@ class PerlaPa {
         if (!$nodo && !$inPeriodo) {
           continue;
         }
-        $risultato = self::salva($nodo, $r, $percettore, $inizio, $fine, $oblio, $flag);
+        [$risultato, $salvato] = self::salva($nodo, $r, $percettore, $inizio, $fine, $oblio, $flag);
         $esito[$risultato]++;
+        if ($inPeriodo && !self::altriAllegati($salvato)) {
+          $esito['senza_cv'][] = "$anno: $percettore ({$r['estremiIncarico']})";
+        }
         if ($flag) {
           $esito['attestazioni']++;
         }
@@ -292,10 +295,15 @@ class PerlaPa {
   /**
    * Crea o aggiorna il documento di un incarico.
    *
-   * @return string
-   *   'creati', 'aggiornati' o 'invariati'.
+   * Gestisce solo il PDF dell'attestazione tra gli allegati: curriculum vitae e
+   * dichiarazione sugli altri incarichi (art. 15, c. 1, lett. b e c, D.Lgs.
+   * 33/2013), che PerlaPA non contiene e la segreteria carica nel documento,
+   * restano.
+   *
+   * @return array
+   *   ['creati'|'aggiornati'|'invariati', documento].
    */
-  protected static function salva(?NodeInterface $nodo, array $r, string $percettore, ?DrupalDateTime $inizio, ?DrupalDateTime $fine, ?DrupalDateTime $oblio, bool $flag): string {
+  protected static function salva(?NodeInterface $nodo, array $r, string $percettore, ?DrupalDateTime $inizio, ?DrupalDateTime $fine, ?DrupalDateTime $oblio, bool $flag): array {
     $estremi = trim((string) $r['estremiIncarico']);
     $ragione = trim((string) $r['ragioneIncarico']);
     $compenso = isset($r['compenso']) ? (float) $r['compenso'] : NULL;
@@ -305,7 +313,7 @@ class PerlaPa {
     $valori = [
       'title' => mb_substr($percettore . ' – ' . self::ragione($ragione), 0, 255),
       'field_abstract' => mb_substr('Incarico di collaborazione o consulenza a ' . $percettore . ': ' . self::ragione($ragione) . '. Estremi dell\'atto: ' . $estremi . '.', 0, 1000),
-      'body' => ['value' => self::corpo($r, $percettore, $inizio, $fine, $compenso, $flag), 'format' => 'bootstrap_italia_2'],
+      'body' => ['value' => self::corpo($r, $percettore, $inizio, $fine, $compenso, $flag, $nodo ? self::altriAllegati($nodo) : []), 'format' => 'bootstrap_italia_2'],
       'field_protocollo' => mb_substr($estremi, 0, 255),
       'field_data_inizio' => $inizio?->format($formato),
       'field_data_fine' => $fine?->format($formato),
@@ -347,15 +355,17 @@ class PerlaPa {
     }
 
     // Attestazione PDF: solo con il flag; rigenerata se cambiano percettore o estremi.
+    // Gli altri allegati (CV, dichiarazioni) restano; l'attestazione è sempre la prima.
     $nomeFile = self::nomeFile($r, $percettore);
-    $allegato = $nodo->get('field_allegati')->entity;
+    $allegato = self::attestazione($nodo);
+    $altri = array_values(array_filter($nodo->get('field_allegati')->getValue(), fn($v) => !$allegato || (int) $v['target_id'] !== (int) $allegato->id()));
     if ($flag && (!$allegato || $allegato->getFilename() !== $nomeFile)) {
       $file = self::pdf($r, $percettore, $nomeFile);
-      $nodo->set('field_allegati', [['target_id' => $file->id(), 'description' => 'Attestazione di insussistenza di situazioni di conflitto di interesse (PDF)']]);
+      $nodo->set('field_allegati', array_merge([['target_id' => $file->id(), 'description' => 'Attestazione di insussistenza di situazioni di conflitto di interesse (PDF)', 'display' => 1]], $altri));
       $cambiati[] = 'field_allegati';
     }
     elseif (!$flag && $allegato) {
-      $nodo->set('field_allegati', []);
+      $nodo->set('field_allegati', $altri);
       $cambiati[] = 'field_allegati';
     }
     // Incarico tornato in PerlaPA: di nuovo pubblicato.
@@ -365,7 +375,7 @@ class PerlaPa {
     }
 
     if (!$cambiati) {
-      return 'invariati';
+      return ['invariati', $nodo];
     }
     $nodo->setNewRevision(TRUE);
     $nodo->setRevisionUserId(1);
@@ -375,13 +385,34 @@ class PerlaPa {
     if ($nuovo && !$oblio) {
       $nodo->set('field_data_oblio', NULL)->save();
     }
-    return $nuovo ? 'creati' : 'aggiornati';
+    return [$nuovo ? 'creati' : 'aggiornati', $nodo];
+  }
+
+  /**
+   * PDF dell'attestazione tra gli allegati del documento, se c'è.
+   */
+  protected static function attestazione(NodeInterface $nodo): ?FileInterface {
+    foreach ($nodo->get('field_allegati')->referencedEntities() as $file) {
+      if ($file instanceof FileInterface && str_contains($file->getFileUri(), '/attestazioni/')) {
+        return $file;
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Allegati diversi dall'attestazione (curriculum vitae, dichiarazioni).
+   *
+   * @return \Drupal\file\FileInterface[]
+   */
+  public static function altriAllegati(NodeInterface $nodo): array {
+    return array_values(array_filter($nodo->get('field_allegati')->referencedEntities(), fn($f) => $f instanceof FileInterface && !str_contains($f->getFileUri(), '/attestazioni/')));
   }
 
   /**
    * Testo HTML del documento: dati dell'incarico e attestazione.
    */
-  protected static function corpo(array $r, string $percettore, ?DrupalDateTime $inizio, ?DrupalDateTime $fine, ?float $compenso, bool $flag): string {
+  protected static function corpo(array $r, string $percettore, ?DrupalDateTime $inizio, ?DrupalDateTime $fine, ?float $compenso, bool $flag, array $altri = []): string {
     $e = fn($s) => Html::escape((string) $s);
     $righe = [
       'Soggetto percettore' => $percettore,
@@ -401,8 +432,14 @@ class PerlaPa {
     $html .= '</tbody></table>';
     $url = (string) \Drupal::config('keryx.settings')->get('perla_pa_url');
     if ($url) {
-      $html .= '<p>Curriculum vitae, dati sugli altri incarichi e compensi sono consultabili nella <a href="' . $e($url . '&tipologiasoggetto=CCE&anno=' . ($r['annoConferimento'] ?? '')) . '">banca dati PerlaPA</a>.</p>';
+      $html .= '<p>Gli stessi dati sono nella <a href="' . $e($url . '&tipologiasoggetto=CCE&anno=' . ($r['annoConferimento'] ?? '')) . '">banca dati PerlaPA</a> (D.Lgs. 33/2013, art. 9-bis e allegato B).</p>';
     }
+    // PerlaPA non contiene curriculum vitae e dati sugli altri incarichi: si pubblicano
+    // come allegati del documento.
+    $html .= '<h2 class="h5">Curriculum vitae e altri incarichi</h2>';
+    $html .= $altri
+      ? '<p>Il curriculum vitae e i dati sullo svolgimento di incarichi, sulla titolarità di cariche in enti di diritto privato regolati o finanziati dalla pubblica amministrazione o sullo svolgimento di attività professionali (art. 15, c. 1, lett. b e c, D.Lgs. 33/2013) sono negli allegati.</p>'
+      : '<p>Il curriculum vitae e i dati sugli altri incarichi, cariche e attività professionali (art. 15, c. 1, lett. b e c, D.Lgs. 33/2013) non sono ancora pubblicati.</p>';
     if ($flag) {
       $html .= '<h2 class="h5">Attestazione di insussistenza di situazioni di conflitto di interesse</h2>' . self::testoAttestazione($r, $percettore, TRUE);
     }
