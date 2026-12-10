@@ -114,6 +114,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_potere_sostitutivo();
   _custom_config_keryx_gare_non_pertinenti();
   _custom_config_keryx_pagamenti_ssn();
+  _custom_config_keryx_strutture_sanitarie();
 }
 
 /**
@@ -932,4 +933,33 @@ function _custom_config_keryx_pagamenti_ssn() {
  */
 function custom_config_keryx_update_10025() {
   return _custom_config_keryx_pagamenti_ssn();
+}
+
+/**
+ * Sezione "Strutture sanitarie private accreditate": motivazione della non pertinenza.
+ *
+ * keryx non collega obblighi alla sezione 9230 e la pagina restava vuota. D.Lgs. 33/2013,
+ * art. 41, c. 4: "È pubblicato e annualmente aggiornato l'elenco delle strutture sanitarie
+ * private accreditate. Sono altresì pubblicati gli accordi con esse intercorsi": obbligo del
+ * servizio sanitario. Si scrive la descrizione della sezione solo se è vuota.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_strutture_sanitarie() {
+  $sezione = \Drupal\taxonomy\Entity\Term::load(9230);
+  if (!$sezione || $sezione->bundle() !== 'amministrazione_trasparente' || trim(strip_tags((string) $sezione->getDescription())) !== '') {
+    return (string) t('Strutture sanitarie: nessuna modifica.');
+  }
+  $sezione->setDescription('<p>Elenco delle strutture sanitarie private accreditate, aggiornato annualmente, e accordi con esse intercorsi (D.Lgs. 33/2013, art. 41, c. 4).</p><p>Gli obblighi della sezione riguardano il servizio sanitario nazionale e regionale: non sono di pertinenza dell\'istituzione scolastica.</p>');
+  $sezione->setFormat('bootstrap_italia_2');
+  $sezione->save();
+  return (string) t('Strutture sanitarie: descrizione della sezione.');
+}
+
+/**
+ * Sezione "Strutture sanitarie private accreditate": motivazione della non pertinenza.
+ */
+function custom_config_keryx_update_10026() {
+  return _custom_config_keryx_strutture_sanitarie();
 }
