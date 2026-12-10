@@ -113,6 +113,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_bandi_concorso_scuole();
   _custom_config_keryx_potere_sostitutivo();
   _custom_config_keryx_gare_non_pertinenti();
+  _custom_config_keryx_pagamenti_ssn();
 }
 
 /**
@@ -902,4 +903,33 @@ function _custom_config_keryx_gare_non_pertinenti() {
  */
 function custom_config_keryx_update_10024() {
   return _custom_config_keryx_gare_non_pertinenti();
+}
+
+/**
+ * Pagamenti: "Dati sui pagamenti del servizio sanitario nazionale" non di pertinenza.
+ *
+ * Obbligo 9538 (D.Lgs. 33/2013, art. 41, c. 1-bis): riguarda le amministrazioni e gli enti
+ * del servizio sanitario nazionale e regionale; per la scuola valgono i dati sui pagamenti
+ * dell'art. 4-bis, c. 2 (obbligo 9537).
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_pagamenti_ssn() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9538);
+  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || $termine->get('field_persona_responsabile')->isEmpty()) {
+    return (string) t('Pagamenti SSN: nessuna modifica.');
+  }
+  $termine->set('field_persona_responsabile', []);
+  $termine->setDescription('<p>Dati relativi a tutte le spese e a tutti i pagamenti effettuati, distinti per tipologia di lavoro, bene o servizio (D.Lgs. 33/2013, art. 41, c. 1-bis).</p><p>L\'obbligo riguarda le amministrazioni e gli enti del servizio sanitario nazionale e dei servizi sanitari regionali. I dati sui pagamenti dell\'Istituto sono pubblicati nella voce «Dati sui pagamenti» (art. 4-bis, c. 2).</p>');
+  $termine->setFormat('bootstrap_italia_2');
+  $termine->save();
+  return (string) t('Pagamenti SSN: voce non di pertinenza.');
+}
+
+/**
+ * Pagamenti: dati sui pagamenti del servizio sanitario nazionale non di pertinenza.
+ */
+function custom_config_keryx_update_10025() {
+  return _custom_config_keryx_pagamenti_ssn();
 }
