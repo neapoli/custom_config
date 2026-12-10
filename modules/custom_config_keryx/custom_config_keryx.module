@@ -656,6 +656,12 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
       $variables['header']['custom_config_keryx_procedimenti'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::build();
       $senzaMessaggio[(int) $termine->id()] = TRUE;
     }
+    // Obbligo 9527 "Patrimonio immobiliare" (art. 30): immobili detenuti (edifici dei plessi)
+    // al posto del messaggio di keryx "L'istituto non possiede e/o detiene immobili".
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::OBBLIGO) {
+      $variables['header']['custom_config_keryx_beni_immobili'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::build();
+      $senzaMessaggio[(int) $termine->id()] = TRUE;
+    }
     if (isset($senzaMessaggio[(int) $termine->id()])) {
       unset($variables['empty']['message']);
     }

@@ -438,6 +438,20 @@ class AlboSettingsAlter {
       '#default_value' => $config->get('accesso_civico_potere_sostitutivo_url') ?? '',
       '#maxlength' => 2048,
     ];
+    $riquadro['beni_immobili_proprietario'] = [
+      '#type' => 'textfield',
+      '#title' => t('Proprietario degli edifici dei plessi'),
+      '#description' => t('Mostrato in "Patrimonio immobiliare" per gli immobili detenuti (D.Lgs. 33/2013, art. 30), per esempio "Comune di …". Se vuoto: "Ente locale competente (L. 23/1996, art. 3)".'),
+      '#default_value' => $config->get('beni_immobili_proprietario') ?? '',
+      '#maxlength' => 255,
+    ];
+    $riquadro['beni_immobili_titolo'] = [
+      '#type' => 'textfield',
+      '#title' => t('Titolo di detenzione degli edifici'),
+      '#description' => t('Per esempio gli estremi della convenzione o del comodato con l\'ente proprietario. Se vuoto: "@t".', ['@t' => \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::TITOLO]),
+      '#default_value' => $config->get('beni_immobili_titolo') ?? '',
+      '#maxlength' => 500,
+    ];
     $riquadro['dichiarazioni_strutture'] = [
       '#type' => 'checkboxes',
       '#title' => t('Uffici responsabili delle dichiarazioni sostitutive e dell\'acquisizione d\'ufficio dei dati'),
@@ -718,6 +732,8 @@ class AlboSettingsAlter {
       ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
       ->set('accesso_civico_potere_sostitutivo', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo')))
       ->set('accesso_civico_potere_sostitutivo_url', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo_url')))
+      ->set('beni_immobili_proprietario', trim((string) $form_state->getValue('beni_immobili_proprietario')))
+      ->set('beni_immobili_titolo', trim((string) $form_state->getValue('beni_immobili_titolo')))
       ->set('dichiarazioni_strutture', array_map('intval', array_values(array_filter($form_state->getValue('dichiarazioni_strutture') ?? []))))
       ->set('bilanci_dati', static::bilanciSalvati($form_state))
       ->set('annualita_nessun_atto', array_filter(array_map(fn($anni) => array_map('intval', array_values(array_filter($anni ?? []))), $form_state->getValue(['annualita', 'annualita_nessun_atto']) ?? $form_state->getValue('annualita_nessun_atto') ?? [])))

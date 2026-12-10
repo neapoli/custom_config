@@ -107,6 +107,12 @@ custom_config_keryx.settings:
     accesso_civico_potere_sostitutivo_url:
       type: string
       label: 'Pagina di riferimento del titolare del potere sostitutivo per l''accesso civico'
+    beni_immobili_proprietario:
+      type: string
+      label: 'Proprietario degli edifici detenuti (art. 30 D.Lgs. 33/2013)'
+    beni_immobili_titolo:
+      type: string
+      label: 'Titolo di detenzione degli edifici (art. 30 D.Lgs. 33/2013)'
     dichiarazioni_strutture:
       type: sequence
       label: 'Uffici responsabili delle dichiarazioni sostitutive e dell''acquisizione d''ufficio (art. 35, c. 3)'
