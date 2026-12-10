@@ -1109,3 +1109,32 @@ function _custom_config_keryx_url_ptof(): ?string {
   $url = trim((string) ($sede['url_unica_scuola_in_chiaro'] ?? ''));
   return $url === '' ? NULL : rtrim($url, '/') . '/ptof/';
 }
+
+/**
+ * Implements hook_preprocess_HOOK() for page.
+ *
+ * keryx aggiunge alla pagina di alcuni obblighi una propria vista
+ * ($variables['page']['content']['custom_view'], ObbligoHooks::addViewsToPage).
+ * Il modulo gira dopo keryx (peso 1) e la corregge per due obblighi
+ * dell'art. 13 del D.Lgs. 33/2013:
+ * - 9445 "Organigramma": la vista elenca nomi di docenti e personale ATA, che la
+ *   lett. c) non chiede (basta l'illustrazione semplificata, già resa dal grafico
+ *   e dalla versione testuale). I dati personali non pertinenti non si pubblicano
+ *   (D.Lgs. 33/2013, art. 7-bis, c. 4): la vista si toglie;
+ * - 9447 "Telefono e posta elettronica": la vista mostra solo la sede legale,
+ *   mentre la lett. d) chiede l'elenco dei recapiti: si sostituisce con sedi,
+ *   plessi e uffici (Recapiti).
+ */
+function custom_config_keryx_preprocess_page(array &$variables) {
+  $termine = \Drupal::routeMatch()->getParameter('taxonomy_term');
+  if (!$termine instanceof \Drupal\taxonomy\TermInterface || $termine->bundle() !== 'obblighi_di_pubblicazione') {
+    return;
+  }
+  $tid = (int) $termine->id();
+  if ($tid === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma::OBBLIGO) {
+    unset($variables['page']['content']['custom_view']);
+  }
+  elseif ($tid === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Recapiti::OBBLIGO) {
+    $variables['page']['content']['custom_view'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Recapiti::build();
+  }
+}
