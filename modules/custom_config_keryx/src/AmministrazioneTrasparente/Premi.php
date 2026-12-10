@@ -98,15 +98,23 @@ class Premi {
   }
 
   /**
+   * Collegamento ai dati sui premi dei dirigenti scolastici pubblicati dall'USR.
+   *
+   * Delibera ANAC 430/2016, all. 2, art. 20: "Per i DS fare link ai siti USR
+   * 'Amministrazione trasparente'" (la retribuzione di risultato dei dirigenti
+   * scolastici è definita dall'USR).
+   */
+  protected static function dirigenti(): string {
+    $usr = trim((string) \Drupal::config('custom_config_keryx.settings')->get('premi_usr_url'));
+    return $usr ? '<p>Dirigenti scolastici: dati sui premi pubblicati dall\'Ufficio scolastico regionale nella sua sezione <a href="' . Html::escape($usr) . '">Amministrazione trasparente, Performance</a> (delibera ANAC 430/2016, allegato 2).</p>' : '';
+  }
+
+  /**
    * Pagina 9471: risorse previste e premi effettivamente distribuiti.
    */
   public static function buildAmmontare(): array {
     $e = fn($s) => Html::escape((string) $s);
-    $html = '';
-    $usr = trim((string) \Drupal::config('custom_config_keryx.settings')->get('premi_usr_url'));
-    if ($usr) {
-      $html .= '<p>Dirigenti scolastici: <a href="' . $e($usr) . '">ammontare complessivo dei premi pubblicato dall\'Ufficio scolastico regionale</a>.</p>';
-    }
+    $html = self::dirigenti();
     $righe = self::righe();
     if ($righe) {
       $corpo = '';
@@ -135,7 +143,8 @@ class Premi {
     $html = '<h3 class="h5">Criteri di attribuzione del trattamento accessorio</h3>'
       . '<p>I criteri per l\'attribuzione dei compensi accessori al personale docente e ATA sono definiti dal contratto integrativo d\'istituto di ciascun anno scolastico'
       . ($contratti ? ', pubblicato in <a href="' . $e($contratti->toUrl()->toString()) . '">Personale, Contrattazione integrativa, Contratti integrativi</a>' : '')
-      . ' (D.Lgs. 33/2013, artt. 9, c. 1, e 20, c. 2).</p>';
+      . ' (D.Lgs. 33/2013, artt. 9, c. 1, e 20, c. 2).</p>'
+      . self::dirigenti();
     if ($contratti) {
       $cache->addCacheableDependency($contratti);
     }

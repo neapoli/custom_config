@@ -362,6 +362,7 @@ class AlboSettingsAlter {
     $riquadro['premi_usr_url'] = [
       '#type' => 'url',
       '#title' => t('Premi dei dirigenti scolastici: pagina dell\'Ufficio scolastico regionale'),
+      '#description' => t('Sezione "Amministrazione trasparente – Performance" del sito dell\'USR, collegata nelle due pagine dei premi (delibera ANAC 430/2016, allegato 2: "Per i DS fare link ai siti USR").'),
       '#default_value' => $config->get('premi_usr_url') ?? '',
       '#maxlength' => 2048,
     ];
