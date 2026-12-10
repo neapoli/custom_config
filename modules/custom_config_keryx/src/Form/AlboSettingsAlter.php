@@ -421,8 +421,21 @@ class AlboSettingsAlter {
     $riquadro['procedimenti_potere_sostitutivo_url'] = [
       '#type' => 'url',
       '#title' => t('Pagina di riferimento del titolare del potere sostitutivo (provvedimento di individuazione o recapiti)'),
-      '#description' => t('Usata anche nelle pagine dell\'accesso civico (D.Lgs. 33/2013, art. 5).'),
       '#default_value' => $config->get('procedimenti_potere_sostitutivo_url') ?? '',
+      '#maxlength' => 2048,
+    ];
+    $riquadro['accesso_civico_potere_sostitutivo'] = [
+      '#type' => 'textfield',
+      '#title' => t('Titolare del potere sostitutivo per l\'accesso civico semplice'),
+      '#description' => t('Indicato nel Piano triennale dell\'USR (D.Lgs. 33/2013, art. 5; L. 241/1990, art. 2, c. 9-bis): per le scuole lombarde il Responsabile della prevenzione della corruzione e della trasparenza, Direttore generale dell\'USR (PTPCT 2025-2027). Se vuoto: il RPCT dell\'USR, con il collegamento al Piano.'),
+      '#default_value' => $config->get('accesso_civico_potere_sostitutivo') ?? '',
+      '#maxlength' => 500,
+    ];
+    $riquadro['accesso_civico_potere_sostitutivo_url'] = [
+      '#type' => 'url',
+      '#title' => t('Pagina di riferimento del titolare del potere sostitutivo per l\'accesso civico'),
+      '#description' => t('Se vuota: la pagina del Piano triennale dell\'USR indicata nella scheda Amministrazione Trasparente.'),
+      '#default_value' => $config->get('accesso_civico_potere_sostitutivo_url') ?? '',
       '#maxlength' => 2048,
     ];
     $riquadro['dichiarazioni_strutture'] = [
@@ -703,6 +716,8 @@ class AlboSettingsAlter {
       ->set('procedimenti_esclusi', array_values(array_filter($form_state->getValue('procedimenti_esclusi') ?? [])))
       ->set('procedimenti_potere_sostitutivo', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo')))
       ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
+      ->set('accesso_civico_potere_sostitutivo', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo')))
+      ->set('accesso_civico_potere_sostitutivo_url', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo_url')))
       ->set('dichiarazioni_strutture', array_map('intval', array_values(array_filter($form_state->getValue('dichiarazioni_strutture') ?? []))))
       ->set('bilanci_dati', static::bilanciSalvati($form_state))
       ->set('annualita_nessun_atto', array_filter(array_map(fn($anni) => array_map('intval', array_values(array_filter($anni ?? []))), $form_state->getValue(['annualita', 'annualita_nessun_atto']) ?? $form_state->getValue('annualita_nessun_atto') ?? [])))

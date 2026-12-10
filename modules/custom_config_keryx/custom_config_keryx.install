@@ -111,6 +111,7 @@ function custom_config_keryx_install() {
   // Bandi di concorso (art. 19): nessuna tipologia per impostazione predefinita (update 10022).
   \Drupal::configFactory()->getEditable('custom_config_keryx.settings')->set('tipologie_bandi_concorso', [])->save();
   _custom_config_keryx_bandi_concorso_scuole();
+  _custom_config_keryx_potere_sostitutivo();
 }
 
 /**
@@ -463,7 +464,7 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('premi_usr_url') === NULL) {
     $config->set('premi_usr_url', '');
   }
-  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => [], 'pcc_dati' => []] as $chiave => $vuoto) {
+  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'accesso_civico_potere_sostitutivo' => '', 'accesso_civico_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => [], 'pcc_dati' => []] as $chiave => $vuoto) {
     if ($config->get($chiave) === NULL) {
       $config->set($chiave, $vuoto);
     }
@@ -810,4 +811,53 @@ function _custom_config_keryx_bandi_concorso_scuole() {
  */
 function custom_config_keryx_update_10022() {
   return _custom_config_keryx_bandi_concorso_scuole();
+}
+
+/**
+ * Tipologie di procedimento e potere sostitutivo (L. 241/1990, art. 2, c. 9-bis).
+ *
+ * - Obbligo 9481 "Tipologie di procedimento": i dati sono pubblicati nella pagina
+ *   (tabella dei procedimenti), non con un collegamento ad altra sezione: persona
+ *   responsabile "Dirigente scolastico" (il tema mostra "la scuola è soggetta a
+ *   questo obbligo").
+ * - Collegamento "Potere sostitutivo" nel menu "small-prints" del piè di pagina: il
+ *   c. 9-bis chiede l'indicazione del titolare "per ciascun procedimento [...] in
+ *   formato tabellare e con collegamento ben visibile nella homepage".
+ * - Impostazioni per il potere sostitutivo dell'accesso civico, distinto (PTPCT USR).
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_potere_sostitutivo() {
+  _custom_config_keryx_articolazione();
+  $esiti = [];
+  $termine = \Drupal\taxonomy\Entity\Term::load(9481);
+  if ($termine && $termine->get('field_persona_responsabile')->value === 'Dirigente scolastico - Collegamento ad altra sezione') {
+    $termine->set('field_persona_responsabile', 'Dirigente scolastico')->save();
+    $esiti[] = 'tipologie di procedimento: la scuola è soggetta all\'obbligo';
+  }
+  $menu = \Drupal::entityTypeManager()->getStorage('menu')->load('small-prints');
+  if ($menu && $termine) {
+    $storage = \Drupal::entityTypeManager()->getStorage('menu_link_content');
+    $esistenti = $storage->getQuery()->accessCheck(FALSE)->condition('menu_name', 'small-prints')->condition('link.uri', 'entity:taxonomy_term/9481')->count()->execute();
+    if (!$esistenti) {
+      $storage->create([
+        'title' => 'Potere sostitutivo',
+        'description' => 'Titolare del potere sostitutivo per ciascun procedimento (L. 241/1990, art. 2, c. 9-bis)',
+        'menu_name' => 'small-prints',
+        'link' => ['uri' => 'entity:taxonomy_term/9481', 'options' => ['fragment' => 'potere-sostitutivo']],
+        'weight' => -45,
+        'expanded' => FALSE,
+      ])->save();
+      $esiti[] = 'collegamento "Potere sostitutivo" nel piè di pagina';
+    }
+  }
+  return (string) t('Potere sostitutivo: @e.', ['@e' => $esiti ? implode('; ', $esiti) : 'nessuna modifica']);
+}
+
+/**
+ * Potere sostitutivo per ciascun procedimento e collegamento nel piè di pagina (L. 241/1990, art. 2, c. 9-bis).
+ */
+function custom_config_keryx_update_10023() {
+  return _custom_config_keryx_potere_sostitutivo();
 }

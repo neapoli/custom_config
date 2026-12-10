@@ -191,6 +191,7 @@ class Procedimenti {
     $config = \Drupal::config('custom_config_keryx.settings');
     $dirigenza = PerlaPa::dirigenza();
     $ds = self::responsabile($dirigenza);
+    $sostituto = self::sostituto(TRUE);
     $righe = '';
     foreach (self::GRUPPI as $gruppo => [$nomeGruppo]) {
       $procedimenti = array_filter(self::attivi(), fn($p) => $p[0] === $gruppo);
@@ -198,30 +199,27 @@ class Procedimenti {
         continue;
       }
       $struttura = self::strutturaGruppo($gruppo);
-      $righe .= '<tr><th scope="rowgroup" colspan="5" class="bg-light">' . $e($nomeGruppo) . '</th></tr>';
+      $righe .= '<tr><th scope="rowgroup" colspan="6" class="bg-light">' . $e($nomeGruppo) . '</th></tr>';
       foreach ($procedimenti as [, $titolo, $descrizione, $norme, $termine, $silenzio, $online, $modalita]) {
         $n = implode('; ', array_map(fn($x) => $x[1] ? '<a href="' . $e($x[1]) . '">' . $e($x[0]) . '</a>' : $e($x[0]), $norme));
         $righe .= '<tr><th scope="row"><strong>' . $e($titolo) . '</strong><br><span class="small">' . $e($descrizione) . '</span><br><span class="small">Norme: ' . $n . '</span></th>'
           . '<td>' . self::recapiti($struttura) . '</td>'
           . '<td>' . ($ds ? $e($ds->label()) . ', ' : '') . 'Dirigente scolastico</td>'
           . '<td>' . $e($termine) . ($silenzio ? '<br><span class="small">' . $e($silenzio) . '</span>' : '') . '</td>'
-          . '<td>' . $e($modalita) . ($online ? '<br><a href="' . $e($online) . '">Servizio online</a>' : '') . '</td></tr>';
+          . '<td>' . $e($modalita) . ($online ? '<br><a href="' . $e($online) . '">Servizio online</a>' : '') . '</td>'
+          . '<td>' . $sostituto . '</td></tr>';
       }
     }
 
-    $sostitutoDs = trim((string) $config->get('procedimenti_potere_sostitutivo'));
-    $sostitutoUrl = trim((string) $config->get('procedimenti_potere_sostitutivo_url'));
     $servizi = Url::fromUserInput('/servizi')->toString();
     $csv = Url::fromRoute('custom_config_keryx.dati_procedimenti')->toString();
     $html = '<p>Procedimenti della scuola con le informazioni dell\'art. 35, c. 1, del D.Lgs. 33/2013. Uffici, responsabili e recapiti sono quelli delle strutture organizzative; orari e sedi sono nelle schede degli uffici. Le informazioni sui singoli servizi sono anche nella sezione <a href="' . $e($servizi) . '">Servizi</a>.</p>'
-      . '<div class="table-responsive"><table class="table table-sm"><caption>Tipologie di procedimento (D.Lgs. 33/2013, art. 35, c. 1)</caption><thead><tr><th scope="col">Procedimento e norme</th><th scope="col">Ufficio responsabile dell\'istruttoria e recapiti</th><th scope="col">Responsabile del provvedimento finale</th><th scope="col">Termine di conclusione</th><th scope="col">Come si presenta l\'istanza</th></tr></thead><tbody>' . $righe . '</tbody></table></div>'
+      . '<div class="table-responsive"><table class="table table-sm" id="potere-sostitutivo"><caption>Tipologie di procedimento (D.Lgs. 33/2013, art. 35, c. 1)</caption><thead><tr><th scope="col">Procedimento e norme</th><th scope="col">Ufficio responsabile dell\'istruttoria e recapiti</th><th scope="col">Responsabile del provvedimento finale</th><th scope="col">Termine di conclusione</th><th scope="col">Come si presenta l\'istanza</th><th scope="col">Titolare del potere sostitutivo (L. 241/1990, art. 2, c. 9-bis)</th></tr></thead><tbody>' . $righe . '</tbody></table></div>'
       . '<p><a class="btn btn-outline-primary btn-sm" href="' . $e($csv) . '">↓ CSV</a></p>'
       . '<h3 class="h5 mt-4">Informazioni comuni a tutti i procedimenti</h3><ul>'
       . '<li><strong>Informazioni sui procedimenti in corso</strong>: all\'ufficio responsabile dell\'istruttoria, ai recapiti indicati.</li>'
       . '<li><strong>Dichiarazioni sostitutive</strong>: stati, qualità personali e fatti si possono dichiarare con dichiarazioni sostitutive di certificazione o dell\'atto di notorietà (D.P.R. 445/2000, artt. 46 e 47); la scuola acquisisce d\'ufficio i dati già in possesso delle pubbliche amministrazioni (art. 43).</li>'
-      . '<li><strong>Potere sostitutivo in caso di inerzia</strong> (L. 241/1990, art. 2, cc. 9-bis e 9-ter): per i procedimenti di cui non è responsabile il Dirigente scolastico, il Dirigente scolastico' . ($ds ? ' (' . $e($ds->label()) . ')' : '') . '; per i procedimenti di cui è responsabile il Dirigente scolastico, '
-      . ($sostitutoDs ? $e($sostitutoDs) : 'il soggetto individuato dall\'Ufficio scolastico regionale')
-      . ($sostitutoUrl ? ' (<a href="' . $e($sostitutoUrl) . '">riferimenti</a>)' : '') . '. Decorso il termine, l\'interessato può rivolgersi al titolare del potere sostitutivo, che conclude il procedimento entro la metà del termine originario.</li>'
+      . '<li><strong>Potere sostitutivo in caso di inerzia</strong> (L. 241/1990, art. 2, cc. 9-bis e 9-ter): il titolare è indicato per ciascun procedimento nella tabella; per i procedimenti di cui non è responsabile il Dirigente scolastico è il Dirigente scolastico' . ($ds ? ' (' . $e($ds->label()) . ')' : '') . '. Decorso il termine, l\'interessato può rivolgersi al titolare del potere sostitutivo, che conclude il procedimento entro la metà del termine originario.</li>'
       . '<li><strong>Strumenti di tutela</strong>: ricorso al Tribunale amministrativo regionale entro 60 giorni (D.Lgs. 104/2010, art. 29) o ricorso straordinario al Presidente della Repubblica entro 120 giorni (D.P.R. 1199/1971, art. 9); contro il silenzio, ricorso al TAR (D.Lgs. 104/2010, art. 117); per l\'accesso ai documenti e l\'accesso civico, ricorso al TAR entro 30 giorni (D.Lgs. 104/2010, art. 116) o, per l\'accesso ai documenti, alla Commissione per l\'accesso ai documenti amministrativi (L. 241/1990, art. 25, c. 4). Per i procedimenti relativi al rapporto di lavoro del personale, giudice ordinario in funzione di giudice del lavoro (D.Lgs. 165/2001, art. 63).</li>'
       . '<li><strong>Pagamenti</strong>: i pagamenti a favore della scuola si effettuano con il sistema pagoPA, tramite Pago In Rete (D.Lgs. 82/2005, art. 5).</li>'
       . '</ul>';
@@ -276,14 +274,30 @@ class Procedimenti {
   /**
    * CSV dei procedimenti.
    */
+  /**
+   * Titolare del potere sostitutivo dei procedimenti di cui è responsabile il Dirigente
+   * scolastico (impostazioni), in HTML o in testo per il CSV.
+   */
+  public static function sostituto(bool $html): string {
+    $config = \Drupal::config('custom_config_keryx.settings');
+    $nome = trim((string) $config->get('procedimenti_potere_sostitutivo')) ?: 'il soggetto individuato dall\'Ufficio scolastico regionale';
+    $url = trim((string) $config->get('procedimenti_potere_sostitutivo_url'));
+    $nome = mb_strtoupper(mb_substr($nome, 0, 1)) . mb_substr($nome, 1);
+    if (!$html) {
+      return $nome . ($url ? ' (' . $url . ')' : '');
+    }
+    return Html::escape($nome) . ($url ? ' (<a href="' . Html::escape($url) . '">riferimenti</a>)' : '');
+  }
+
   public static function csv(): string {
     $out = fopen('php://temp', 'w+');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Gruppo', 'Procedimento', 'Descrizione', 'Norme', 'Ufficio responsabile dell\'istruttoria', 'E-mail ufficio', 'Responsabile del provvedimento finale', 'Termine', 'Silenzio o effetti del decorso del termine', 'Modalità', 'Servizio online'], ';');
+    fputcsv($out, ['Gruppo', 'Procedimento', 'Descrizione', 'Norme', 'Ufficio responsabile dell\'istruttoria', 'E-mail ufficio', 'Responsabile del provvedimento finale', 'Termine', 'Silenzio o effetti del decorso del termine', 'Modalità', 'Servizio online', 'Titolare del potere sostitutivo'], ';');
+    $sostituto = self::sostituto(FALSE);
     $ds = self::responsabile(PerlaPa::dirigenza());
     foreach (self::attivi() as [$gruppo, $titolo, $descrizione, $norme, $termine, $silenzio, $online, $modalita]) {
       $s = self::strutturaGruppo($gruppo);
-      fputcsv($out, [self::GRUPPI[$gruppo][0], $titolo, $descrizione, implode('; ', array_column($norme, 0)), $s?->label(), $s ? implode(', ', self::email($s)) : '', ($ds ? $ds->label() . ', ' : '') . 'Dirigente scolastico', $termine, $silenzio, $modalita, $online], ';');
+      fputcsv($out, [self::GRUPPI[$gruppo][0], $titolo, $descrizione, implode('; ', array_column($norme, 0)), $s?->label(), $s ? implode(', ', self::email($s)) : '', ($ds ? $ds->label() . ', ' : '') . 'Dirigente scolastico', $termine, $silenzio, $modalita, $online, $sostituto], ';');
     }
     rewind($out);
     return stream_get_contents($out);

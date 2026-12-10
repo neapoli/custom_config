@@ -94,10 +94,13 @@ class AltriContenuti extends Procedimenti {
     $usr = (string) \Drupal::config('keryx.settings')->get('usr_ptpct_url');
     $rpct = 'al Responsabile della prevenzione della corruzione e della trasparenza, che per le istituzioni scolastiche è il Direttore generale dell\'Ufficio scolastico regionale'
       . ($usr ? ' (<a href="' . $e($usr) . '" target="_blank">Piano triennale e recapiti</a>)' : '');
-    $sostituto = trim((string) $config->get('procedimenti_potere_sostitutivo'));
-    $sostitutoUrl = trim((string) $config->get('procedimenti_potere_sostitutivo_url'));
-    $sostituto = ($sostituto ? $e($sostituto) : 'il soggetto individuato dall\'Ufficio scolastico regionale')
-      . ($sostitutoUrl ? ' (<a href="' . $e($sostitutoUrl) . '" target="_blank">recapiti</a>)' : '');
+    // Accesso civico semplice: il titolare del potere sostitutivo è quello individuato dal
+    // PTPCT dell'USR (per le scuole lombarde il RPCT, Direttore generale dell'USR: PTPCT
+    // 2025-2027); se non impostato, il RPCT dell'USR.
+    $sostituto = trim((string) $config->get('accesso_civico_potere_sostitutivo'));
+    $sostitutoUrl = trim((string) $config->get('accesso_civico_potere_sostitutivo_url')) ?: $usr;
+    $sostituto = ($sostituto ? $e($sostituto) : 'il Responsabile della prevenzione della corruzione e della trasparenza, Direttore generale dell\'Ufficio scolastico regionale, come indicato nel Piano triennale')
+      . ($sostitutoUrl ? ' (<a href="' . $e($sostitutoUrl) . '" target="_blank">riferimenti</a>)' : '');
 
     $recapiti = '<p class="mb-1"><strong>Responsabile della trasmissione e della pubblicazione dei dati</strong>: ' . ($ds ? $e($ds->label()) . ', ' : '') . 'Dirigente scolastico.</p>'
       . '<p>' . self::recapiti($dirigenza) . (isset($sede['PEC']) ? '<br>PEC: <a href="mailto:' . $e($sede['PEC']) . '">' . $e($sede['PEC']) . '</a>' : '') . '</p>';

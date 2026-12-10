@@ -101,6 +101,12 @@ custom_config_keryx.settings:
     procedimenti_potere_sostitutivo_url:
       type: string
       label: 'Provvedimento di individuazione del titolare del potere sostitutivo'
+    accesso_civico_potere_sostitutivo:
+      type: string
+      label: 'Titolare del potere sostitutivo per l''accesso civico semplice'
+    accesso_civico_potere_sostitutivo_url:
+      type: string
+      label: 'Pagina di riferimento del titolare del potere sostitutivo per l''accesso civico'
     dichiarazioni_strutture:
       type: sequence
       label: 'Uffici responsabili delle dichiarazioni sostitutive e dell''acquisizione d''ufficio (art. 35, c. 3)'
