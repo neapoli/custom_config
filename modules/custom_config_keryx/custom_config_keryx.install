@@ -112,6 +112,7 @@ function custom_config_keryx_install() {
   \Drupal::configFactory()->getEditable('custom_config_keryx.settings')->set('tipologie_bandi_concorso', [])->save();
   _custom_config_keryx_bandi_concorso_scuole();
   _custom_config_keryx_potere_sostitutivo();
+  _custom_config_keryx_gare_non_pertinenti();
 }
 
 /**
@@ -860,4 +861,45 @@ function _custom_config_keryx_potere_sostitutivo() {
  */
 function custom_config_keryx_update_10023() {
   return _custom_config_keryx_potere_sostitutivo();
+}
+
+/**
+ * Bandi di gara e contratti: obblighi che non riguardano le istituzioni scolastiche.
+ *
+ * Allegato 1 alla delibera ANAC 264/2023 (mod. 601/2023):
+ * - 9576 "Documenti sul sistema di qualificazione" (D.Lgs. 36/2023, art. 168): il
+ *   sistema di qualificazione degli operatori economici è proprio dei settori
+ *   speciali (art. 141, c. 4, lett. a) ed è facoltativo;
+ * - 9574 "Acquisizione interesse realizzazione opere incompiute" (allegato I.5,
+ *   art. 4, c. 3): riguarda le opere pubbliche incompiute delle amministrazioni che
+ *   realizzano lavori; gli edifici scolastici sono degli enti locali.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_gare_non_pertinenti() {
+  $voci = [
+    9576 => '<p>Atti recanti norme e criteri oggettivi per il funzionamento del sistema di qualificazione degli operatori economici, il suo aggiornamento periodico e la durata, e i criteri per l\'iscrizione (D.Lgs. 36/2023, art. 168).</p><p>Il sistema di qualificazione è previsto per i settori speciali (D.Lgs. 36/2023, art. 141, c. 4, lett. a) ed è facoltativo: l\'Istituto non opera nei settori speciali e non ha istituito un sistema di qualificazione.</p>',
+    9574 => '<p>Avviso per acquisire le manifestazioni di interesse degli operatori economici al completamento e alla gestione di opere pubbliche incompiute (D.Lgs. 36/2023, allegato I.5, art. 4, c. 3).</p><p>L\'Istituto non realizza lavori pubblici e non è titolare di opere incompiute: gli edifici scolastici appartengono agli enti locali, che ne curano i lavori.</p>',
+  ];
+  $fatte = [];
+  foreach ($voci as $tid => $descrizione) {
+    $termine = \Drupal\taxonomy\Entity\Term::load($tid);
+    if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || $termine->get('field_persona_responsabile')->isEmpty()) {
+      continue;
+    }
+    $termine->set('field_persona_responsabile', []);
+    $termine->setDescription($descrizione);
+    $termine->setFormat('bootstrap_italia_2');
+    $termine->save();
+    $fatte[] = $termine->label();
+  }
+  return (string) t('Bandi di gara: @e.', ['@e' => $fatte ? 'non di pertinenza ' . implode(', ', $fatte) : 'nessuna modifica']);
+}
+
+/**
+ * Bandi di gara: sistema di qualificazione e opere incompiute non di pertinenza.
+ */
+function custom_config_keryx_update_10024() {
+  return _custom_config_keryx_gare_non_pertinenti();
 }
