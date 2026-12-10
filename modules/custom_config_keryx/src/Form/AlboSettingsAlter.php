@@ -452,6 +452,20 @@ class AlboSettingsAlter {
       '#default_value' => $config->get('beni_immobili_titolo') ?? '',
       '#maxlength' => 500,
     ];
+    $riquadro['servizi_rete_rilevazione'] = [
+      '#type' => 'textarea',
+      '#title' => t('Servizi in rete: risultati della rilevazione della soddisfazione'),
+      '#description' => t('Sintesi dei risultati, mostrata in "Servizi in rete" (D.Lgs. 82/2005, art. 7, c. 3). Se vuoto la pagina dice che la rilevazione non è ancora attiva.'),
+      '#default_value' => $config->get('servizi_rete_rilevazione') ?? '',
+      '#rows' => 3,
+    ];
+    $riquadro['servizi_rete_statistiche_url'] = [
+      '#type' => 'url',
+      '#title' => t('Servizi in rete: pagina pubblica delle statistiche di utilizzo del sito'),
+      '#description' => t('Per esempio il cruscotto pubblico di Web Analytics Italia. Se vuoto la pagina dice che le statistiche non sono ancora disponibili.'),
+      '#default_value' => $config->get('servizi_rete_statistiche_url') ?? '',
+      '#maxlength' => 2048,
+    ];
     $riquadro['dichiarazioni_strutture'] = [
       '#type' => 'checkboxes',
       '#title' => t('Uffici responsabili delle dichiarazioni sostitutive e dell\'acquisizione d\'ufficio dei dati'),
@@ -734,6 +748,8 @@ class AlboSettingsAlter {
       ->set('accesso_civico_potere_sostitutivo_url', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo_url')))
       ->set('beni_immobili_proprietario', trim((string) $form_state->getValue('beni_immobili_proprietario')))
       ->set('beni_immobili_titolo', trim((string) $form_state->getValue('beni_immobili_titolo')))
+      ->set('servizi_rete_rilevazione', trim((string) $form_state->getValue('servizi_rete_rilevazione')))
+      ->set('servizi_rete_statistiche_url', trim((string) $form_state->getValue('servizi_rete_statistiche_url')))
       ->set('dichiarazioni_strutture', array_map('intval', array_values(array_filter($form_state->getValue('dichiarazioni_strutture') ?? []))))
       ->set('bilanci_dati', static::bilanciSalvati($form_state))
       ->set('annualita_nessun_atto', array_filter(array_map(fn($anni) => array_map('intval', array_values(array_filter($anni ?? []))), $form_state->getValue(['annualita', 'annualita_nessun_atto']) ?? $form_state->getValue('annualita_nessun_atto') ?? [])))

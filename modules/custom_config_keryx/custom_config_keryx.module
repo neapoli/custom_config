@@ -662,6 +662,12 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
       $variables['header']['custom_config_keryx_beni_immobili'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::build();
       $senzaMessaggio[(int) $termine->id()] = TRUE;
     }
+    // Obbligo 9536 "Servizi in rete" (D.Lgs. 82/2005, art. 7, c. 3): elenco dei servizi in
+    // rete e stato della rilevazione della soddisfazione, al posto di "Nessun dato".
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\ServiziInRete::OBBLIGO) {
+      $variables['header']['custom_config_keryx_servizi_rete'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\ServiziInRete::build();
+      $senzaMessaggio[(int) $termine->id()] = TRUE;
+    }
     if (isset($senzaMessaggio[(int) $termine->id()])) {
       unset($variables['empty']['message']);
     }

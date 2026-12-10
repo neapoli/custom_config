@@ -113,6 +113,12 @@ custom_config_keryx.settings:
     beni_immobili_titolo:
       type: string
       label: 'Titolo di detenzione degli edifici (art. 30 D.Lgs. 33/2013)'
+    servizi_rete_rilevazione:
+      type: string
+      label: 'Risultati della rilevazione della soddisfazione sui servizi in rete (art. 7, c. 3, CAD)'
+    servizi_rete_statistiche_url:
+      type: string
+      label: 'Pagina pubblica delle statistiche di utilizzo del sito'
     dichiarazioni_strutture:
       type: sequence
       label: 'Uffici responsabili delle dichiarazioni sostitutive e dell''acquisizione d''ufficio (art. 35, c. 3)'
