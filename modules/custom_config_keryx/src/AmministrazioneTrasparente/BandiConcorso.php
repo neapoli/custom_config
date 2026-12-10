@@ -15,10 +15,11 @@ use Drupal\node\NodeInterface;
  * delle prove e le graduatorie finali (c. 1), per cinque anni dal 1° gennaio
  * successivo (art. 8, c. 3).
  *
- * Nella scuola: avvisi di selezione del personale (interno o esterno), con
- * i criteri di valutazione, e graduatorie finali delle selezioni. Non gli
- * interpelli per le supplenze, che non sono bandi di concorso (niente prove
- * né commissione; l'ordine segue le regole ministeriali) e restano all'albo. Sono
+ * Le scuole di norma non bandiscono concorsi (delibera ANAC 430/2016, all. 2: l'art.
+ * 19 non è tra i loro obblighi): l'impostazione è vuota per impostazione predefinita
+ * (update 10022) e va usata solo per veri bandi di reclutamento. Gli avvisi di
+ * selezione per incarichi a personale interno o esterno non sono reclutamento (artt.
+ * 15 e 18, PerlaPA); nemmeno gli interpelli per le supplenze. Sono
  * atti dell'albo (pubblicità legale, L. 69/2009 art. 32): con le tipologie
  * scelte nelle impostazioni (scheda Albo online) restano all'albo per il
  * periodo ordinario; alla fine il cron, invece di spubblicarli, assegna
