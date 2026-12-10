@@ -115,6 +115,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_gare_non_pertinenti();
   _custom_config_keryx_pagamenti_ssn();
   _custom_config_keryx_strutture_sanitarie();
+  _custom_config_keryx_anticorruzione_scuole();
 }
 
 /**
@@ -962,4 +963,45 @@ function _custom_config_keryx_strutture_sanitarie() {
  */
 function custom_config_keryx_update_10026() {
   return _custom_config_keryx_strutture_sanitarie();
+}
+
+/**
+ * Altri contenuti - Prevenzione della corruzione: due obblighi previsti per le scuole.
+ *
+ * keryx li indica come non di pertinenza, ma la delibera ANAC 430/2016 (allegato 2) li
+ * elenca tra gli obblighi delle istituzioni scolastiche:
+ * - 9563 "Provvedimenti adottati dall'A.N.AC. ed atti di adeguamento" (L. 190/2012, art. 1,
+ *   c. 3): atti adottati in ottemperanza a provvedimenti dell'ANAC in materia di vigilanza e
+ *   controllo nell'anticorruzione;
+ * - 9564 "Atti di accertamento delle violazioni" (D.Lgs. 39/2013, art. 18, c. 5).
+ * Senza documenti la pagina dice che non ci sono atti da pubblicare.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_anticorruzione_scuole() {
+  $voci = [
+    9563 => '<p>Provvedimenti adottati dall\'ANAC nei confronti dell\'Istituto e atti adottati in ottemperanza a tali provvedimenti in materia di vigilanza e controllo nell\'anticorruzione (L. 190/2012, art. 1, c. 3; delibera ANAC 430/2016, allegato 2).</p>',
+    9564 => '<p>Atti di accertamento delle violazioni delle disposizioni del D.Lgs. 39/2013 in materia di inconferibilità e incompatibilità degli incarichi (D.Lgs. 39/2013, art. 18, c. 5; delibera ANAC 430/2016, allegato 2).</p>',
+  ];
+  $fatte = [];
+  foreach ($voci as $tid => $descrizione) {
+    $termine = \Drupal\taxonomy\Entity\Term::load($tid);
+    if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || !$termine->get('field_persona_responsabile')->isEmpty()) {
+      continue;
+    }
+    $termine->set('field_persona_responsabile', 'Dirigente scolastico');
+    $termine->setDescription($descrizione);
+    $termine->setFormat('bootstrap_italia_2');
+    $termine->save();
+    $fatte[] = $termine->label();
+  }
+  return (string) t('Prevenzione della corruzione: @e.', ['@e' => $fatte ? 'soggette all\'obbligo ' . implode(', ', $fatte) : 'nessuna modifica']);
+}
+
+/**
+ * Prevenzione della corruzione: provvedimenti ANAC e atti di accertamento soggetti all'obbligo.
+ */
+function custom_config_keryx_update_10027() {
+  return _custom_config_keryx_anticorruzione_scuole();
 }
