@@ -528,7 +528,32 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
     if ($keryx->get('tassi_assenza_trimestrali_auto')) {
       $variables['item_show'] = TRUE;
+      // keryx aggiunge anche il portale MIUR "Operazione Trasparenza", che non risponde
+      // più (errore 502): resta il collegamento ai tassi di assenza su Scuola in chiaro
+      // (portale Unica), dove il Ministero li pubblica (D.Lgs. 33/2013, art. 16, c. 3).
+      $markup = (string) ($variables['content']['btn_miur']['#markup'] ?? '');
+      if ($markup && preg_match('#href="([^"]*unica\.istruzione\.gov\.it[^"]*)"#', $markup, $m)) {
+        $variables['content']['btn_miur']['#markup'] = '<p class="p-5 border w-75">Una volta aperto il collegamento con il portale UNICA, seleziona il periodo per visualizzare i relativi dati.<br><a class="btn btn-xs btn-primary my-4" href="' . $m[1] . '" target="_blank" title="Vai al Portale Unica">Collegamento con il Portale UNICA</a></p>';
+      }
     }
+    return;
+  }
+  // Obbligo 9462 "Incarichi conferiti e autorizzati ai dipendenti" (art. 18, D.Lgs. 33/2013):
+  // keryx collega PerlaPA solo per gli ultimi 3 anni, ma i dati restano pubblicati 5 anni
+  // dal 1° gennaio dell'anno successivo (art. 8, c. 3): anno in corso e i cinque precedenti.
+  if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === 9462 && ($variables['view_mode'] ?? '') === 'full' && isset($variables['content']['btn_perla_pa'])) {
+    $keryx = \Drupal::config('keryx.settings');
+    $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $keryx->getCacheTags());
+    $base = ($keryx->get('perla_pa_url') ?? '') . '&tipologiasoggetto=DIP';
+    $anno = (int) date('Y');
+    $links = [];
+    foreach (range($anno, $anno - 5) as $a) {
+      $links[] = \Drupal\Core\Link::fromTextAndUrl(
+        t('Collegamento con la Banca Dati del sistema Perla PA anno @year', ['@year' => $a]),
+        \Drupal\Core\Url::fromUri($base . '&anno=' . $a, ['attributes' => ['class' => ['btn', 'btn-xs', 'btn-outline', 'btn-outline-info', 'my-4'], 'target' => '_blank', 'title' => t('Vai al Portale Perla PA in una nuova finestra')]])
+      );
+    }
+    $variables['content']['btn_perla_pa']['links']['#items'] = $links;
     return;
   }
   if (!$term || $term->bundle() !== 'obblighi_di_pubblicazione' || (int) $term->id() !== 9578 || ($variables['view_mode'] ?? '') !== 'full') {

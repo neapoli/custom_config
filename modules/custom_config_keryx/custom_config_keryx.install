@@ -107,6 +107,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_articolazione();
   _custom_config_keryx_programmazione_strategica();
   _custom_config_keryx_attestazioni_oiv();
+  _custom_config_keryx_incarichi_dirigenziali();
   \Drupal::configFactory()->getEditable('custom_config_keryx.settings')->set('tipologie_bandi_concorso', CUSTOM_CONFIG_KERYX_TIPOLOGIE_BANDI_CONCORSO)->save();
 }
 
@@ -661,4 +662,63 @@ function _custom_config_keryx_attestazioni_oiv() {
  */
 function custom_config_keryx_update_10020() {
   return _custom_config_keryx_attestazioni_oiv();
+}
+
+/**
+ * Incarichi dirigenziali (obbligo 9450): descrizione per il dirigente scolastico.
+ *
+ * keryx riporta la descrizione dell'allegato 1 della delibera ANAC 1310/2016, con le
+ * dichiarazioni patrimoniali e dei redditi dell'art. 14, c. 1, lett. f). Per i dirigenti
+ * scolastici la delibera ANAC 241/2017 limita l'obbligo alle lett. da a) ad e); restano la
+ * comunicazione degli emolumenti complessivi (art. 14, c. 1-ter) e le dichiarazioni di
+ * inconferibilità e incompatibilità (D.Lgs. 39/2013, art. 20, c. 3; delibera ANAC
+ * 430/2016, all. 2, "per dirigente scolastico"). Si modifica il termine solo se ha ancora
+ * il testo della distribuzione.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_incarichi_dirigenziali() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9450);
+  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione') {
+    return (string) t('Incarichi dirigenziali: termine 9450 non trovato, nessuna modifica.');
+  }
+  $link = $termine->get('field_link')->getValue();
+  $cambiato = FALSE;
+  foreach ($link as &$l) {
+    if (str_contains((string) $l['title'], 'lett. da a) ad f)')) {
+      $l['title'] = str_replace('lett. da a) ad f)', 'lett. da a) ad e)', $l['title']);
+      $cambiato = TRUE;
+    }
+  }
+  unset($l);
+  if (!str_contains((string) $termine->getDescription(), 'diritti reali su beni immobili')) {
+    if ($cambiato) {
+      $termine->set('field_link', $link)->save();
+      return (string) t('Incarichi dirigenziali: riferimento all\'art. 14, c. 1, lett. da a) ad e).');
+    }
+    return (string) t('Incarichi dirigenziali: descrizione già aggiornata, nessuna modifica.');
+  }
+  $termine->setDescription('<p>Per il Dirigente scolastico (D.Lgs. 33/2013, art. 14, c. 1-bis; delibera ANAC 241/2017, che per i dirigenti scolastici limita l\'obbligo alle lettere da a) ad e) del c. 1):</p><ul><li>atto di conferimento, con l\'indicazione della durata dell\'incarico (lett. a);</li><li>curriculum vitae (lett. b);</li><li>compensi di qualsiasi natura connessi all\'assunzione dell\'incarico, con evidenza delle componenti variabili o legate alla valutazione del risultato, e importi di viaggi di servizio e missioni pagati con fondi pubblici (lett. c);</li><li>dati relativi all\'assunzione di altre cariche presso enti pubblici o privati e relativi compensi (lett. d);</li><li>altri eventuali incarichi con oneri a carico della finanza pubblica e compensi spettanti (lett. e);</li><li>ammontare complessivo degli emolumenti percepiti a carico della finanza pubblica (art. 14, c. 1-ter);</li><li>dichiarazione sulla insussistenza di cause di inconferibilità, all\'atto del conferimento, e dichiarazione annuale sulla insussistenza di cause di incompatibilità (D.Lgs. 39/2013, art. 20; delibera ANAC 430/2016, allegato 2).</li></ul><p>Le dichiarazioni sulla situazione patrimoniale e reddituale (art. 14, c. 1, lett. f) non sono dovute per i dirigenti scolastici.</p>');
+  $termine->setFormat('bootstrap_italia_2');
+  $link = array_values(array_filter($link, fn($l) => !str_contains((string) $l['uri'], '/LEGGE/1982/07/05/441')));
+  $uri = array_column($link, 'uri');
+  foreach ([
+    ['uri' => 'https://www.anticorruzione.it/documents/91439/73f3aa53-3107-63d5-41eb-cc52114f224e', 'title' => 'Delibera ANAC n. 241 dell\'8 marzo 2017'],
+    ['uri' => 'https://www.anticorruzione.it/-/determinazione-n.-430-del-13/04/2016-rif.-1', 'title' => 'Delibera ANAC n. 430 del 13 aprile 2016'],
+  ] as $nuovo) {
+    if (!in_array($nuovo['uri'], $uri, TRUE)) {
+      $link[] = $nuovo + ['options' => []];
+    }
+  }
+  $termine->set('field_link', $link);
+  $termine->save();
+  return (string) t('Incarichi dirigenziali: descrizione per il dirigente scolastico (art. 14, c. 1, lett. a-e, c. 1-ter; D.Lgs. 39/2013, art. 20).');
+}
+
+/**
+ * Incarichi dirigenziali (obbligo 9450): descrizione per il dirigente scolastico, senza la lett. f).
+ */
+function custom_config_keryx_update_10021() {
+  return _custom_config_keryx_incarichi_dirigenziali();
 }
