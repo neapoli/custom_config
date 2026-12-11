@@ -1,0 +1,7 @@
+valutazione:
+  version: 1.0
+  css:
+    component:
+      css/valutazione.css: {}
+  js:
+    js/valutazione.js: {}

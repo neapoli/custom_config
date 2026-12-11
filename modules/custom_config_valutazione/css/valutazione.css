@@ -1,0 +1,20 @@
+/* Riquadro "Quanto sono chiare le informazioni su questa pagina?" */
+.custom-config-valutazione .ccv-riquadro { background: #fff; }
+.custom-config-valutazione .ccv-nascosto { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.custom-config-valutazione .ccv-stelle { display: inline-flex; flex-direction: row-reverse; border: 0; padding: 0; margin: 0; }
+.custom-config-valutazione .ccv-stelle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.custom-config-valutazione .ccv-stelle label { cursor: pointer; font-size: 2rem; line-height: 1; padding: 0 .15rem; color: #c5c7c9; }
+.custom-config-valutazione .ccv-stelle label::before { content: "\2605"; }
+.custom-config-valutazione .ccv-stelle input:checked ~ label,
+.custom-config-valutazione .ccv-stelle label:hover,
+.custom-config-valutazione .ccv-stelle label:hover ~ label { color: #0066cc; }
+.custom-config-valutazione .ccv-stelle input:focus-visible + label { outline: 2px solid #ff9900; outline-offset: 2px; }
+.custom-config-valutazione .ccv-motivi { border: 0; padding: 0; }
+
+/* Distribuzione dei voti nella tabella dei risultati ("Servizi in rete") */
+.ccv-distr { min-width: 16rem; }
+.ccv-distr-riga { display: flex; align-items: center; gap: .5rem; font-size: .875rem; line-height: 1.6; }
+.ccv-distr-voto { flex: 0 0 4.5rem; white-space: nowrap; }
+.ccv-distr-barra { flex: 1 1 auto; height: .5rem; background: #e6e9f2; border-radius: .25rem; overflow: hidden; min-width: 4rem; }
+.ccv-distr-barra > span { display: block; height: 100%; background: #0066cc; }
+.ccv-distr-num { flex: 0 0 5.5rem; text-align: right; white-space: nowrap; }

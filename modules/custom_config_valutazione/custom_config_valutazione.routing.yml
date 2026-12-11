@@ -1,0 +1,18 @@
+# Invio della valutazione di una pagina (anonimo, solo POST).
+custom_config_valutazione.invia:
+  path: '/valutazione-pagina'
+  defaults:
+    _controller: '\Drupal\custom_config_valutazione\Controller\ValutazioneController::invia'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+custom_config_valutazione.impostazioni:
+  path: '/admin/config/ouitoulia/valutazione'
+  defaults:
+    _form: '\Drupal\custom_config_valutazione\Form\ImpostazioniForm'
+    _title: 'Valutazione delle pagine e statistiche di utilizzo'
+  requirements:
+    _permission: 'administer site configuration'

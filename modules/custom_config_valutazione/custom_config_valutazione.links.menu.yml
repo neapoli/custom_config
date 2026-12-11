@@ -1,0 +1,5 @@
+custom_config_valutazione.impostazioni:
+  title: 'Valutazione delle pagine e statistiche'
+  description: 'Riquadro di valutazione delle pagine e Web Analytics Italia (D.Lgs. 82/2005, art. 7, c. 3).'
+  route_name: custom_config_valutazione.impostazioni
+  parent: system.admin_config_system

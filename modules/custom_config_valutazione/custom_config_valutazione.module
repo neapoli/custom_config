@@ -1,0 +1,58 @@
+<?php
+
+/**
+ * @file
+ * Riquadro di valutazione delle pagine e Web Analytics Italia (D.Lgs. 82/2005, art. 7, c. 3).
+ */
+
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\custom_config_valutazione\Valutazione;
+
+/**
+ * Implements hook_preprocess_HOOK() for page.
+ *
+ * Riquadro in fondo al contenuto delle pagine di nodi pubblicati e delle pagine di
+ * Amministrazione Trasparente, esclusa la home page.
+ */
+function custom_config_valutazione_preprocess_page(array &$variables) {
+  $config = \Drupal::config('custom_config_valutazione.settings');
+  $variables['#cache']['tags'] = array_merge($variables['#cache']['tags'] ?? [], $config->getCacheTags());
+  $variables['#cache']['contexts'] = array_merge($variables['#cache']['contexts'] ?? [], ['route', 'url.path.is_front']);
+  if (!$config->get('attiva') || \Drupal::service('path.matcher')->isFrontPage()) {
+    return;
+  }
+  $rotta = \Drupal::routeMatch();
+  $entita = match ($rotta->getRouteName()) {
+    'entity.node.canonical' => $rotta->getParameter('node'),
+    'entity.taxonomy_term.canonical' => $rotta->getParameter('taxonomy_term'),
+    default => NULL,
+  };
+  if ($entita instanceof ContentEntityInterface && Valutazione::valutabile($entita)) {
+    $variables['page']['content']['custom_config_valutazione'] = Valutazione::riquadro($entita);
+  }
+}
+
+/**
+ * Implements hook_page_attachments().
+ *
+ * Web Analytics Italia (AgID): lo script si aggiunge solo se c'è l'ID del sito, solo per
+ * i visitatori non autenticati, senza cookie (disableCookies); l'anonimizzazione degli
+ * indirizzi IP è applicata dalla piattaforma.
+ */
+function custom_config_valutazione_page_attachments(array &$attachments) {
+  $config = \Drupal::config('custom_config_valutazione.settings');
+  $attachments['#cache']['tags'] = array_merge($attachments['#cache']['tags'] ?? [], $config->getCacheTags());
+  $attachments['#cache']['contexts'] = array_merge($attachments['#cache']['contexts'] ?? [], ['user.roles:anonymous', 'route']);
+  $id = trim((string) $config->get('wai_id'));
+  if ($id === '' || !ctype_digit($id) || \Drupal::currentUser()->isAuthenticated() || \Drupal::service('router.admin_context')->isAdminRoute()) {
+    return;
+  }
+  $url = rtrim((string) ($config->get('wai_url') ?: 'https://ingestion.webanalytics.italia.it/'), '/') . '/';
+  $script = 'var _paq=window._paq=window._paq||[];_paq.push(["disableCookies"]);_paq.push(["trackPageView"]);_paq.push(["enableLinkTracking"]);'
+    . '(function(){var u=' . json_encode($url) . ';_paq.push(["setTrackerUrl",u+"matomo.php"]);_paq.push(["setSiteId",' . json_encode($id) . ']);'
+    . 'var d=document,g=d.createElement("script"),s=d.getElementsByTagName("script")[0];g.async=true;g.src=u+"matomo.js";s.parentNode.insertBefore(g,s);})();';
+  $attachments['#attached']['html_head'][] = [
+    ['#tag' => 'script', '#value' => \Drupal\Core\Render\Markup::create($script)],
+    'custom_config_valutazione_wai',
+  ];
+}

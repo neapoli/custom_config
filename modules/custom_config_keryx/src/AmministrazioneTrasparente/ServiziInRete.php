@@ -15,10 +15,12 @@ use Drupal\node\NodeInterface;
  * pubblicano sui propri siti i dati risultanti, ivi incluse le statistiche di utilizzo."
  *
  * La pagina elenca i servizi in rete dell'Istituto: il sito e i servizi pubblicati con
- * un canale digitale (pulsante di accesso della scheda servizio). Risultati della
- * rilevazione e statistiche di utilizzo sono nelle impostazioni (servizi_rete_*): finché
- * mancano, la pagina dice che la rilevazione non è ancora attiva, senza dichiarare dati
- * che non ci sono.
+ * un canale digitale (pulsante di accesso della scheda servizio). Con il modulo
+ * custom_config_valutazione i risultati del riquadro di valutazione delle pagine sono
+ * calcolati dal sito (per anno e, nella tabella, per servizio); il testo delle impostazioni
+ * (servizi_rete_rilevazione) si aggiunge, per esempio per indagini fatte con altri mezzi.
+ * Senza modulo né testo, la pagina dice che la rilevazione non è ancora attiva, senza
+ * dichiarare dati che non ci sono. Statistiche di utilizzo: servizi_rete_statistiche_url.
  */
 class ServiziInRete {
 
@@ -36,9 +38,21 @@ class ServiziInRete {
     $cache = (new CacheableMetadata())->addCacheTags(['node_list:servizio'])->addCacheContexts(['url.site'])->addCacheableDependency($config);
     $e = fn($s) => Html::escape((string) $s);
     $link = fn(string $url, string $testo) => '<a href="' . $e($url) . '">' . $e($testo) . '</a>';
+    $valutazione = \Drupal::moduleHandler()->moduleExists('custom_config_valutazione');
+    $media = function (string $tipo, int $id) use ($valutazione): string {
+      if (!$valutazione) {
+        return '';
+      }
+      [$n, $m] = \Drupal\custom_config_valutazione\Valutazione::sintesi($tipo, $id);
+      return '<td>' . ($n ? number_format($m, 1, ',', '.') . ' su 5 (' . $n . ($n === 1 ? ' valutazione' : ' valutazioni') . ')' : 'Nessuna valutazione') . '</td>';
+    };
+    if ($valutazione) {
+      $cache->addCacheTags([\Drupal\custom_config_valutazione\Valutazione::TAG]);
+    }
 
     $righe = '<tr><td>Sito istituzionale</td><td>Informazioni, documenti, Albo online e Amministrazione Trasparente dell\'Istituto.</td><td>'
-      . $link(\Drupal\Core\Url::fromRoute('<front>', [], ['absolute' => TRUE])->toString(), \Drupal::request()->getHost()) . '</td><td>Libero</td></tr>';
+      . $link(\Drupal\Core\Url::fromRoute('<front>', [], ['absolute' => TRUE])->toString(), \Drupal::request()->getHost()) . '</td><td>Libero</td>'
+      . ($valutazione ? '<td>Vedi sotto</td>' : '') . '</tr>';
     $ids = $storage->getQuery()->accessCheck(TRUE)
       ->condition('type', 'servizio')
       ->condition('status', NodeInterface::PUBLISHED)
@@ -59,20 +73,33 @@ class ServiziInRete {
       $nome = $link($servizio->toUrl()->toString(), $servizio->label())
         . ($servizio->hasField('field_attivo') && !$servizio->get('field_attivo')->value ? '<br><small>Servizio attivo solo nei periodi previsti</small>' : '');
       $righe .= '<tr><td>' . $nome . '</td><td>' . $e($servizio->get('field_abstract')->value) . '</td><td>'
-        . $link($canale, parse_url($canale, PHP_URL_HOST) ?: $canale) . '</td><td>' . $e($accesso) . '</td></tr>';
+        . $link($canale, parse_url($canale, PHP_URL_HOST) ?: $canale) . '</td><td>' . $e($accesso) . '</td>' . $media('node', (int) $servizio->id()) . '</tr>';
     }
 
+    // Risultati del riquadro di valutazione (il tag di cache è già sulla pagina).
+    $risultati = '';
+    if ($valutazione) {
+      $sezione = \Drupal\custom_config_valutazione\Valutazione::risultati();
+      $risultati = (string) \Drupal::service('renderer')->renderInIsolation($sezione);
+    }
     $rilevazione = trim((string) $config->get('servizi_rete_rilevazione'));
     $statistiche = trim((string) $config->get('servizi_rete_statistiche_url'));
     $markup = '<p>Servizi in rete dell\'Istituto (D.Lgs. 82/2005, art. 7, c. 3).</p>'
       . '<div class="table-responsive"><table class="table table-striped"><caption>Servizi in rete</caption><thead><tr>'
       . '<th scope="col">Servizio</th><th scope="col">Descrizione</th><th scope="col">Accesso online</th><th scope="col">Autenticazione</th>'
+      . ($valutazione ? '<th scope="col">Valutazione della scheda (ultimi cinque anni)</th>' : '')
       . '</tr></thead><tbody>' . $righe . '</tbody></table></div>'
       . '<h3 class="h5 mt-4">Soddisfazione degli utenti e statistiche di utilizzo</h3>'
-      . ($rilevazione !== '' ? '<p>' . $e($rilevazione) . '</p>' : '<p>La rilevazione della soddisfazione degli utenti sui servizi in rete non è ancora attiva: i risultati saranno pubblicati in questa pagina.</p>')
+      . $risultati
+      . ($rilevazione !== '' ? '<p>' . $e($rilevazione) . '</p>' : ($valutazione ? '' : '<p>La rilevazione della soddisfazione degli utenti sui servizi in rete non è ancora attiva: i risultati saranno pubblicati in questa pagina.</p>'))
       . ($statistiche !== '' ? '<p>' . $link($statistiche, 'Statistiche di utilizzo del sito') . '</p>' : '<p>Le statistiche di utilizzo del sito non sono ancora disponibili.</p>');
 
-    $build = ['#markup' => '<div class="container-xxl my-4 custom-config-keryx-servizi-rete">' . $markup . '</div>', '#weight' => 50];
+    // Markup già sicuro (valori con escape): il filtro di #markup toglierebbe lo stile delle
+    // barre della distribuzione dei voti.
+    $build = ['#markup' => \Drupal\Core\Render\Markup::create('<div class="container-xxl my-4 custom-config-keryx-servizi-rete">' . $markup . '</div>'), '#weight' => 50];
+    if ($valutazione) {
+      $build['#attached']['library'][] = 'custom_config_valutazione/valutazione';
+    }
     $cache->applyTo($build);
     return $build;
   }

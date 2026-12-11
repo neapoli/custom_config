@@ -1,0 +1,12 @@
+name: 'Custom config valutazione'
+description: "Soddisfazione degli utenti e statistiche di utilizzo del sito (D.Lgs. 82/2005, art. 7, c. 3): riquadro di valutazione delle pagine e aggancio a Web Analytics Italia"
+package: "Neapoli"
+version: 2.2.3
+
+type: module
+core_version_requirement: ^10 || ^11 || ^12
+dependencies:
+  - custom_config:custom_config
+  - drupal:node
+  - drupal:taxonomy
+configure: custom_config_valutazione.impostazioni

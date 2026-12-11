@@ -1,0 +1,13 @@
+custom_config_valutazione.settings:
+  type: config_object
+  label: 'Valutazione delle pagine e statistiche di utilizzo'
+  mapping:
+    attiva:
+      type: boolean
+      label: 'Riquadro di valutazione nelle pagine di contenuto'
+    wai_id:
+      type: string
+      label: 'ID del sito su Web Analytics Italia'
+    wai_url:
+      type: string
+      label: 'Indirizzo del tracker di Web Analytics Italia'

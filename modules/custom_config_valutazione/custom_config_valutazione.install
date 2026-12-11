@@ -1,0 +1,46 @@
+<?php
+
+/**
+ * @file
+ * Tabella delle valutazioni delle pagine.
+ */
+
+/**
+ * Implements hook_schema().
+ *
+ * Solo pagina, voto, motivi e data: nessun dato che identifichi chi valuta.
+ */
+function custom_config_valutazione_schema() {
+  $schema['custom_config_valutazione'] = [
+    'description' => 'Valutazioni delle pagine del sito (D.Lgs. 82/2005, art. 7, c. 3).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'entity_type' => ['type' => 'varchar_ascii', 'length' => 32, 'not null' => TRUE],
+      'entity_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'bundle' => ['type' => 'varchar_ascii', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'voto' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE],
+      'motivi' => ['type' => 'varchar_ascii', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'created' => ['type' => 'int', 'not null' => TRUE],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'entita' => ['entity_type', 'entity_id'],
+      'created' => ['created'],
+    ],
+  ];
+  return $schema;
+}
+
+/**
+ * Implements hook_install().
+ */
+function custom_config_valutazione_install() {
+  \Drupal::state()->set('custom_config_valutazione.attivazione', \Drupal::time()->getRequestTime());
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function custom_config_valutazione_uninstall() {
+  \Drupal::state()->delete('custom_config_valutazione.attivazione');
+}
