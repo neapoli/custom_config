@@ -37,7 +37,11 @@
       <tr><td>Decreti e determine del Dirigente con effetti verso terzi</td><td>L. 69/2009, art. 32</td><td>niente dati personali non necessari</td></tr>
     </tbody>
   </table>
-  <p>I bandi per il reclutamento di personale e le graduatorie finali, alla fine della pubblicazione all'albo, passano in Amministrazione Trasparente, «Bandi di concorso», per cinque anni (D.Lgs. 33/2013, artt. 8 e 19). Il sito lo fa da solo per le tipologie: {{ bandi_concorso ? bandi_concorso|join(', ') : elenco_vuoto }}.</p>
+  {% if bandi_concorso %}
+    <p>I bandi per il reclutamento di personale e le graduatorie finali, alla fine della pubblicazione all'albo, passano in Amministrazione Trasparente, «Bandi di concorso», per cinque anni (D.Lgs. 33/2013, artt. 8 e 19). Il sito lo fa da solo per le tipologie: {{ bandi_concorso|join(', ') }}.</p>
+  {% else %}
+    <p>Gli avvisi di selezione (personale interno, esperti, tutor) e le loro graduatorie restano all'albo e <strong>non</strong> vanno in Amministrazione Trasparente, «Bandi di concorso»: per le istituzioni scolastiche l'art. 19 del D.Lgs. 33/2013 non è applicabile (delibera ANAC 430/2016, allegato 2). In Amministrazione Trasparente va invece l'incarico conferito: «Consulenti e collaboratori» per gli esterni (art. 15), l'elenco degli incarichi ai dipendenti per il personale interno (art. 18).</p>
+  {% endif %}
   <p>Un atto pubblicato per errore non si cancella né si modifica di nascosto: si annulla con la funzione «Annulla atto», indicando la motivazione. L'annullamento resta visibile.</p>
 
   <h2>Amministrazione Trasparente: non all'albo</h2>
