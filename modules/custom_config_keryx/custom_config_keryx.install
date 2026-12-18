@@ -116,6 +116,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_pagamenti_ssn();
   _custom_config_keryx_strutture_sanitarie();
   _custom_config_keryx_anticorruzione_scuole();
+  _custom_config_keryx_obbligo_programmazione_ante_2024();
 }
 
 /**
@@ -1004,4 +1005,78 @@ function _custom_config_keryx_anticorruzione_scuole() {
  */
 function custom_config_keryx_update_10027() {
   return _custom_config_keryx_anticorruzione_scuole();
+}
+
+/**
+ * Bandi di gara e contratti, ante 2024: obbligo sulla programmazione di acquisti e lavori.
+ *
+ * keryx non ha, tra gli "Obblighi precedenti il 31/12/2023" (9123), la voce della delibera
+ * ANAC 1310/2016, allegato 1 (Bandi di gara e contratti > Atti delle amministrazioni
+ * aggiudicatrici e degli enti aggiudicatori distintamente per ogni procedura):
+ * "Atti relativi alla programmazione di lavori, opere, servizi e forniture", cioè il
+ * programma biennale degli acquisti di beni e servizi, il programma triennale dei lavori
+ * pubblici e i relativi aggiornamenti annuali (D.Lgs. 33/2013, art. 37, c. 1, lett. b;
+ * D.Lgs. 50/2016, artt. 21, c. 7, e 29, c. 1). La voce 9544 "Atti di programmazione delle
+ * opere pubbliche" è un altro obbligo (art. 38, sezione Opere pubbliche) e riguarda i soli
+ * lavori. Dal 2024 la programmazione segue il D.Lgs. 36/2023 (art. 37) e la delibera
+ * ANAC 264/2023: la voce serve per gli atti fino al 31/12/2023.
+ *
+ * La voce nasce non pubblicata e si pubblica da sola al primo documento pubblicato
+ * (_custom_config_keryx_pubblica_obbligo_programmazione()).
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_obbligo_programmazione_ante_2024() {
+  $storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
+  $sezione = $storage->load(CUSTOM_CONFIG_KERYX_SEZIONE_ANTE_2024);
+  if (!$sezione || !$sezione->hasField('field_obblighi_di_pubblicazione')) {
+    return (string) t('Sezione "Obblighi precedenti il 31/12/2023" assente: nessuna modifica.');
+  }
+
+  $esistenti = $storage->loadByProperties([
+    'vid' => 'obblighi_di_pubblicazione',
+    'name' => CUSTOM_CONFIG_KERYX_OBBLIGO_PROGRAMMAZIONE,
+  ]);
+  $obbligo = reset($esistenti);
+  $creato = FALSE;
+  if (!$obbligo) {
+    $obbligo = $storage->create([
+      'vid' => 'obblighi_di_pubblicazione',
+      'name' => CUSTOM_CONFIG_KERYX_OBBLIGO_PROGRAMMAZIONE,
+      'description' => [
+        'value' => '<p>Programma biennale degli acquisti di beni e servizi, programma triennale dei lavori pubblici e relativi aggiornamenti annuali, adottati fino al 31/12/2023 (D.Lgs. 33/2013, art. 37, c. 1, lett. b; D.Lgs. 50/2016, artt. 21, c. 7, e 29, c. 1; delibera ANAC 1310/2016, allegato 1). Dal 2024 la programmazione è pubblicata secondo il D.Lgs. 36/2023, art. 37, e la delibera ANAC 264/2023.</p>',
+        'format' => 'bootstrap_italia_2',
+      ],
+      'field_frequenza_aggiornamento' => 'Tempestivo',
+      'field_link' => [
+        'uri' => 'https://www.normattiva.it/eli/stato/DECRETO_LEGISLATIVO/2016/04/18/50/CONSOLIDATED',
+        'title' => 'Artt. 21, c. 7, e 29, c. 1, d.lgs. n. 50/2016',
+      ],
+      'field_persona_responsabile' => 'Dirigente scolastico',
+      'status' => 0,
+    ]);
+    $obbligo->save();
+    $creato = TRUE;
+  }
+
+  // Collegata alla sezione ante 2024, come prima voce (è la prima dell'elenco ANAC).
+  $collegati = array_column($sezione->get('field_obblighi_di_pubblicazione')->getValue(), 'target_id');
+  if (!in_array($obbligo->id(), $collegati)) {
+    array_unshift($collegati, $obbligo->id());
+    $sezione->set('field_obblighi_di_pubblicazione', $collegati)->save();
+  }
+
+  return (string) t('Obbligo "@n" @e (tid @tid) nella sezione "Obblighi precedenti il 31/12/2023".', [
+    '@n' => CUSTOM_CONFIG_KERYX_OBBLIGO_PROGRAMMAZIONE,
+    '@e' => $creato ? 'creato' : 'già presente',
+    '@tid' => $obbligo->id(),
+  ]);
+}
+
+/**
+ * Bandi di gara e contratti, ante 2024: obbligo sulla programmazione di acquisti e lavori.
+ */
+function custom_config_keryx_update_10028() {
+  return _custom_config_keryx_obbligo_programmazione_ante_2024();
 }

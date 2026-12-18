@@ -283,6 +283,7 @@ function _custom_config_keryx_next_registro(string $anno): string {
  */
 function custom_config_keryx_node_insert(NodeInterface $node) {
   _custom_config_keryx_release_registro_lock($node);
+  _custom_config_keryx_pubblica_obbligo_programmazione($node);
 }
 
 /**
@@ -290,6 +291,34 @@ function custom_config_keryx_node_insert(NodeInterface $node) {
  */
 function custom_config_keryx_node_update(NodeInterface $node) {
   _custom_config_keryx_release_registro_lock($node);
+  _custom_config_keryx_pubblica_obbligo_programmazione($node);
+}
+
+/**
+ * Obbligo ante 2024 "Atti relativi alla programmazione di lavori, opere, servizi e forniture".
+ *
+ * Non previsto da keryx: lo crea l'update 10028 (delibera ANAC 1310/2016, allegato 1,
+ * Bandi di gara e contratti; D.Lgs. 33/2013, art. 37, c. 1, lett. b; D.Lgs. 50/2016,
+ * artt. 21, c. 7, e 29, c. 1). Si cerca per nome: il tid cambia da sito a sito.
+ */
+const CUSTOM_CONFIG_KERYX_OBBLIGO_PROGRAMMAZIONE = 'Atti relativi alla programmazione di lavori, opere, servizi e forniture';
+
+/**
+ * Pubblica l'obbligo della programmazione ante 2024 quando riceve un documento pubblicato.
+ *
+ * L'obbligo nasce non pubblicato, come gli altri obblighi ante 2024 senza documenti, per
+ * non mostrare voci vuote; un documento pubblicato in un obbligo non pubblicato non sarebbe
+ * raggiungibile dal menu di Amministrazione Trasparente.
+ */
+function _custom_config_keryx_pubblica_obbligo_programmazione(NodeInterface $node): void {
+  if ($node->bundle() !== 'documento' || !$node->isPublished() || !$node->hasField('field_obbligo_di_pubblicazione')) {
+    return;
+  }
+  $obbligo = $node->get('field_obbligo_di_pubblicazione')->entity;
+  if ($obbligo && !$obbligo->isPublished() && $obbligo->bundle() === 'obblighi_di_pubblicazione'
+      && $obbligo->label() === CUSTOM_CONFIG_KERYX_OBBLIGO_PROGRAMMAZIONE) {
+    $obbligo->setPublished()->save();
+  }
 }
 
 /**
