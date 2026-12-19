@@ -1177,6 +1177,8 @@ function _custom_config_keryx_url_ptof(): ?string {
  * c. 2-quater) la vista di keryx raggruppa i progetti per anno di inserimento nel
  * sito e non ha lo stato di attuazione finanziario: si sostituisce con la tabella
  * di ProgettiInvestimento.
+ * Per l'obbligo 9580 "Documenti di gara" la vista di keryx mostra solo i documenti
+ * con CIG: sotto si elencano quelli pubblicati senza CIG (DocumentiGara).
  */
 function custom_config_keryx_preprocess_page(array &$variables) {
   $termine = \Drupal::routeMatch()->getParameter('taxonomy_term');
@@ -1192,5 +1194,12 @@ function custom_config_keryx_preprocess_page(array &$variables) {
   }
   elseif ($tid === \Drupal\custom_config_keryx\AmministrazioneTrasparente\ProgettiInvestimento::OBBLIGO) {
     $variables['page']['content']['custom_view'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\ProgettiInvestimento::build();
+  }
+  elseif ($tid === \Drupal\custom_config_keryx\AmministrazioneTrasparente\DocumentiGara::OBBLIGO && isset($variables['page']['content']['custom_view'])) {
+    // Sotto la vista per CIG di keryx, i documenti pubblicati senza CIG.
+    $variables['page']['content']['custom_view'] = [
+      'vista' => $variables['page']['content']['custom_view'],
+      'senza_cig' => \Drupal\custom_config_keryx\AmministrazioneTrasparente\DocumentiGara::senzaCig(),
+    ];
   }
 }
