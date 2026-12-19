@@ -41,6 +41,18 @@ custom_config_keryx.settings:
     perlapa_attestazioni:
       type: boolean
       label: 'Consulenti e collaboratori: allineamento giornaliero con PerlaPA e attestazioni'
+    mancata_programmazione_lavori:
+      type: boolean
+      label: 'Mancata redazione del programma triennale dei lavori pubblici: comunicazione annuale automatica'
+    mancata_programmazione_acquisti:
+      type: boolean
+      label: 'Mancata redazione del programma triennale degli acquisti: comunicazione annuale automatica'
+    mancata_programmazione_dal:
+      type: integer
+      label: 'Prima annualità delle comunicazioni di mancata redazione'
+    mancata_programmazione_ente:
+      type: string
+      label: 'Denominazione dell''Istituto nelle comunicazioni (vuoto: nome del sito)'
     tipologie_bandi_concorso:
       type: sequence
       label: 'Tipologie che dopo l''albo restano cinque anni in Bandi di concorso (art. 19 D.Lgs. 33/2013)'

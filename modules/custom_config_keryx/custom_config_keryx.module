@@ -991,6 +991,8 @@ const CUSTOM_CONFIG_KERYX_CRON_LIMIT = 100;
  */
 function custom_config_keryx_cron() {
   _custom_config_keryx_cron_perlapa();
+  // Mancata redazione della programmazione (obbligo 9575): comunicazioni annuali.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\MancataProgrammazione::cron();
   $now = new DrupalDateTime('now', DateTimeItemInterface::STORAGE_TIMEZONE);
   $storage = \Drupal::entityTypeManager()->getStorage('node');
 

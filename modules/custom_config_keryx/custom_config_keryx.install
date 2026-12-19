@@ -1200,3 +1200,35 @@ function custom_config_keryx_update_10037() {
   $termine->save();
   return (string) t('Opere incompiute: ripristinata la voce di keryx (soggetta).');
 }
+
+/**
+ * Mancata redazione della programmazione (obbligo 9575): comunicazioni annuali attive.
+ *
+ * Riproduzione del modulo PASW at_programmazione_triennale: ogni anno, dal 10 gennaio,
+ * il cron rigenera le comunicazioni di mancata redazione dei programmi triennali dei
+ * lavori e degli acquisti (D.Lgs. 36/2023, allegato I.5, art. 5, c. 8, e art. 7, c. 4)
+ * nel documento della voce. Attivo per impostazione predefinita. Se il documento ha già
+ * le comunicazioni fino all'anno in corso, si registra l'anno, così il cron riparte dal
+ * prossimo.
+ */
+function custom_config_keryx_update_10038() {
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  foreach (['mancata_programmazione_lavori' => TRUE, 'mancata_programmazione_acquisti' => TRUE, 'mancata_programmazione_dal' => 2024, 'mancata_programmazione_ente' => ''] as $chiave => $valore) {
+    if ($config->get($chiave) === NULL) {
+      $config->set($chiave, $valore);
+    }
+  }
+  $config->save();
+  $anno = (int) date('Y');
+  $storage = \Drupal::entityTypeManager()->getStorage('node');
+  $nids = $storage->getQuery()->accessCheck(FALSE)
+    ->condition('type', 'documento')
+    ->condition('field_obbligo_di_pubblicazione', \Drupal\custom_config_keryx\AmministrazioneTrasparente\MancataProgrammazione::OBBLIGO)
+    ->sort('changed', 'DESC')->range(0, 1)->execute();
+  $node = $nids ? $storage->load(reset($nids)) : NULL;
+  if ($node && preg_match('/\b' . $anno . '\b/', $node->label())) {
+    \Drupal::state()->set(\Drupal\custom_config_keryx\AmministrazioneTrasparente\MancataProgrammazione::STATO, ['anno' => $anno, 'data' => time(), 'nid' => (int) $node->id()]);
+    return (string) t('Mancata redazione della programmazione: attiva; documento @nid già aggiornato al @anno, prossimo aggiornamento dal 10 gennaio @prossimo.', ['@nid' => $node->id(), '@anno' => $anno, '@prossimo' => $anno + 1]);
+  }
+  return (string) t('Mancata redazione della programmazione: attiva; il cron genera le comunicazioni dal 10 gennaio.');
+}

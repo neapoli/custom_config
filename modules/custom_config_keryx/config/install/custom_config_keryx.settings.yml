@@ -6,6 +6,10 @@ art13_organi: {  }
 art13_uffici: {  }
 organigramma_strutture: {  }
 perlapa_attestazioni: true
+mancata_programmazione_lavori: true
+mancata_programmazione_acquisti: true
+mancata_programmazione_dal: 2024
+mancata_programmazione_ente: ''
 tipologie_bandi_concorso: {  }
 premi_art20: {  }
 premi_usr_url: ''

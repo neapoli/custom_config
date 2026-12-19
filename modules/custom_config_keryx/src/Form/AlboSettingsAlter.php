@@ -6,6 +6,7 @@ use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\MancataProgrammazione;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Annualita;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci;
@@ -216,6 +217,9 @@ class AlboSettingsAlter {
       // Consulenti e collaboratori: incarichi e attestazioni da PerlaPA.
       $form['at']['perlapa'] = static::perlaPa($config);
 
+      // Bandi di gara: mancata redazione della programmazione (allegato I.5).
+      $form['at']['mancata_programmazione'] = static::mancataProgrammazione();
+
       // Performance: premi per anno scolastico (art. 20).
       $form['at']['premi'] = static::premi($config);
 
@@ -254,6 +258,72 @@ class AlboSettingsAlter {
     $form['#validate'][] = [static::class, 'validate'];
     // Dopo il salvataggio di keryx, per correggerne il codice AUSA.
     $form['#submit'][] = [static::class, 'submit'];
+  }
+
+  /**
+   * Riquadro "Bandi di gara: mancata redazione della programmazione".
+   */
+  protected static function mancataProgrammazione(): array {
+    $imp = MancataProgrammazione::impostazioni();
+    $config = \Drupal::config(static::SETTINGS);
+    $stato = \Drupal::state()->get(MancataProgrammazione::STATO) ?? [];
+    $attivo = $imp['lavori'] || $imp['acquisti'];
+    $riquadro = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#title' => $attivo ? t('Bandi di gara: mancata redazione della programmazione (attivo)') : t('Bandi di gara: mancata redazione della programmazione (non attivo)'),
+      '#description' => t('Ogni anno, dal 10 gennaio, rigenera le comunicazioni di mancata redazione del programma triennale dei lavori pubblici (lavori da 150.000 euro) e degli acquisti di beni e servizi (da 140.000 euro), con la tabella delle annualità, e le pubblica nel documento della voce "Mancata redazione programmazione" (D.Lgs. 36/2023, art. 37, e allegato I.5, art. 5, c. 8, e art. 7, c. 4). Togliere la spunta nell\'anno in cui l\'Istituto redige il programma: in quel caso va pubblicato il programma. La comunicazione dei lavori va data anche alla Banca dati nazionale dei contratti pubblici.'),
+    ];
+    $riquadro['mancata_programmazione_lavori'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Ogni anno: comunicazione di mancata redazione del programma dei lavori pubblici'),
+      '#default_value' => $imp['lavori'],
+    ];
+    $riquadro['mancata_programmazione_acquisti'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Ogni anno: comunicazione di mancata redazione del programma degli acquisti di beni e servizi'),
+      '#default_value' => $imp['acquisti'],
+    ];
+    $riquadro['mancata_programmazione_dal'] = [
+      '#type' => 'number',
+      '#title' => t('Prima annualità della tabella'),
+      '#min' => 2023,
+      '#max' => 2100,
+      '#default_value' => $imp['dal'],
+    ];
+    $riquadro['mancata_programmazione_ente'] = [
+      '#type' => 'textfield',
+      '#title' => t('Denominazione dell\'Istituto nelle comunicazioni'),
+      '#description' => t('Vuoto: il nome del sito (@nome).', ['@nome' => \Drupal::config('system.site')->get('name')]),
+      '#default_value' => $config->get('mancata_programmazione_ente') ?? '',
+      '#maxlength' => 255,
+    ];
+    $riquadro['mancata_programmazione_genera'] = [
+      '#type' => 'submit',
+      '#value' => t('Rigenera ora fino all\'anno in corso'),
+      '#submit' => [[static::class, 'generaMancataProgrammazione']],
+      '#limit_validation_errors' => [],
+    ];
+    if ($stato) {
+      $voci = [];
+      if (!empty($stato['anno'])) {
+        $voci[] = t('Comunicazioni aggiornate fino all\'annualità @anno (documento @nid).', ['@anno' => $stato['anno'], '@nid' => $stato['nid'] ?? '-']);
+      }
+      if (!empty($stato['errore'])) {
+        $voci[] = t('Ultimo tentativo non riuscito il @data: @e', ['@data' => date('d/m/Y H:i', $stato['data']), '@e' => $stato['errore']]);
+      }
+      $riquadro['esito'] = ['#theme' => 'item_list', '#items' => $voci];
+    }
+    return $riquadro;
+  }
+
+  /**
+   * Pulsante "Rigenera ora": comunicazioni fino all'anno in corso.
+   */
+  public static function generaMancataProgrammazione(array &$form, FormStateInterface $form_state): void {
+    $esito = MancataProgrammazione::genera((int) date('Y'));
+    $stato = \Drupal::state()->get(MancataProgrammazione::STATO) ?? [];
+    \Drupal::messenger()->addMessage($esito, empty($stato['errore']) || ($stato['anno'] ?? 0) >= (int) date('Y') ? 'status' : 'error');
   }
 
   /**
@@ -779,6 +849,10 @@ class AlboSettingsAlter {
       ->set('art13_uffici', array_map('intval', array_values(array_filter($form_state->getValue('art13_uffici') ?? []))))
       ->set('organigramma_strutture', array_map('intval', array_values(array_filter($form_state->getValue('organigramma_strutture') ?? []))))
       ->set('perlapa_attestazioni', (bool) $form_state->getValue('perlapa_attestazioni'))
+      ->set('mancata_programmazione_lavori', (bool) $form_state->getValue('mancata_programmazione_lavori'))
+      ->set('mancata_programmazione_acquisti', (bool) $form_state->getValue('mancata_programmazione_acquisti'))
+      ->set('mancata_programmazione_dal', (int) $form_state->getValue('mancata_programmazione_dal') ?: 2024)
+      ->set('mancata_programmazione_ente', trim((string) $form_state->getValue('mancata_programmazione_ente')))
       ->set('premi_art20', $form_state->hasValue('premi_art20') ? static::righePremi($form_state) : (\Drupal::config(static::SETTINGS)->get('premi_art20') ?? []))
       ->set('premi_usr_url', trim((string) $form_state->getValue('premi_usr_url')))
       ->set('procedimenti_strutture', array_map('intval', array_filter($form_state->getValue('procedimenti_strutture') ?? [])))
