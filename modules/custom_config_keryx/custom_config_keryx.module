@@ -705,6 +705,21 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
       $variables['header']['custom_config_keryx_procedimenti'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::build();
       $senzaMessaggio[(int) $termine->id()] = TRUE;
     }
+    // Obbligo 9581 "Commissioni giudicatrici" (delibera ANAC 264/2023): dichiarazione per ogni
+    // anno dal 2024 senza nomine (come il modulo PASW at_commissioni_giudicatrici); con le
+    // dichiarazioni il messaggio generico di keryx non serve.
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\CommissioniGiudicatrici::OBBLIGO) {
+      $commissioni = \Drupal\custom_config_keryx\AmministrazioneTrasparente\CommissioniGiudicatrici::build();
+      if (isset($commissioni['lista'])) {
+        $variables['header']['custom_config_keryx_commissioni'] = $commissioni;
+        $senzaMessaggio[(int) $termine->id()] = TRUE;
+      }
+      else {
+        \Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($variables)
+          ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($commissioni))
+          ->applyTo($variables);
+      }
+    }
     // Obbligo 9527 "Patrimonio immobiliare" (art. 30): immobili detenuti (edifici dei plessi)
     // al posto del messaggio di keryx "L'istituto non possiede e/o detiene immobili".
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::OBBLIGO) {
