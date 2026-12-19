@@ -110,7 +110,6 @@ function custom_config_keryx_install() {
   \Drupal::configFactory()->getEditable('custom_config_keryx.settings')->set('tipologie_bandi_concorso', [])->save();
   _custom_config_keryx_bandi_concorso_scuole();
   _custom_config_keryx_potere_sostitutivo();
-  _custom_config_keryx_gare_non_pertinenti();
   _custom_config_keryx_pagamenti_ssn();
   _custom_config_keryx_strutture_sanitarie();
   _custom_config_keryx_anticorruzione_scuole();
@@ -836,36 +835,17 @@ function custom_config_keryx_update_10023() {
 }
 
 /**
- * Bandi di gara e contratti: obblighi che non riguardano le istituzioni scolastiche.
+ * Bandi di gara e contratti: obblighi resi non di pertinenza dall'update 10024.
  *
- * Allegato 1 alla delibera ANAC 264/2023 (mod. 601/2023):
- * - 9576 "Documenti sul sistema di qualificazione" (D.Lgs. 36/2023, art. 168): il
- *   sistema di qualificazione degli operatori economici è proprio dei settori
- *   speciali (art. 141, c. 4, lett. a) ed è facoltativo.
- *
- * 9574 "Acquisizione interesse realizzazione opere incompiute" non è più qui: resta come
- * keryx, "soggetta" (update 10037).
+ * Superato: 9574 "Acquisizione interesse realizzazione opere incompiute" e 9576
+ * "Documenti sul sistema di qualificazione" restano come keryx, "soggetta" (update 10037
+ * e 10039). Nessuna modifica.
  *
  * @return string
  *   L'esito, anche per drush updb.
  */
 function _custom_config_keryx_gare_non_pertinenti() {
-  $voci = [
-    9576 => '<p>Atti recanti norme e criteri oggettivi per il funzionamento del sistema di qualificazione degli operatori economici, il suo aggiornamento periodico e la durata, e i criteri per l\'iscrizione (D.Lgs. 36/2023, art. 168).</p><p>Il sistema di qualificazione è previsto per i settori speciali (D.Lgs. 36/2023, art. 141, c. 4, lett. a) ed è facoltativo: l\'Istituto non opera nei settori speciali e non ha istituito un sistema di qualificazione.</p>',
-  ];
-  $fatte = [];
-  foreach ($voci as $tid => $descrizione) {
-    $termine = \Drupal\taxonomy\Entity\Term::load($tid);
-    if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || $termine->get('field_persona_responsabile')->isEmpty()) {
-      continue;
-    }
-    $termine->set('field_persona_responsabile', []);
-    $termine->setDescription($descrizione);
-    $termine->setFormat('bootstrap_italia_2');
-    $termine->save();
-    $fatte[] = $termine->label();
-  }
-  return (string) t('Bandi di gara: @e.', ['@e' => $fatte ? 'non di pertinenza ' . implode(', ', $fatte) : 'nessuna modifica']);
+  return (string) t('Bandi di gara: nessuna modifica (opere incompiute e sistema di qualificazione restano come keryx).');
 }
 
 /**
@@ -1231,4 +1211,26 @@ function custom_config_keryx_update_10038() {
     return (string) t('Mancata redazione della programmazione: attiva; documento @nid già aggiornato al @anno, prossimo aggiornamento dal 10 gennaio @prossimo.', ['@nid' => $node->id(), '@anno' => $anno, '@prossimo' => $anno + 1]);
   }
   return (string) t('Mancata redazione della programmazione: attiva; il cron genera le comunicazioni dal 10 gennaio.');
+}
+
+/**
+ * Documenti sul sistema di qualificazione (obbligo 9576): torna come keryx.
+ *
+ * Voce della delibera ANAC 264/2023 mod. 601/2023, all. 1 (art. 168 D.Lgs. 36/2023):
+ * resta "soggetta", come in keryx, con la dichiarazione della scuola. Si ripristina solo
+ * se ha ancora la descrizione dell'update 10024.
+ */
+function custom_config_keryx_update_10039() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9576);
+  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || !str_contains((string) $termine->getDescription(), "non ha istituito un sistema di qualificazione")) {
+    return (string) t('Sistema di qualificazione: già come keryx o modificata, nessuna modifica.');
+  }
+  $termine->setDescription('Atti recanti norme, criteri oggettivi per il funzionamento del sistema di qualificazione, l’eventuale aggiornamento periodico dello stesso e durata, criteri soggettivi (requisiti relativi alle capacità economiche, finanziarie, tecniche e professionali) per l’iscrizione al sistema.');
+  $termine->setFormat('bootstrap_italia_2');
+  $termine->set('field_persona_responsabile', 'Dirigente scolastico');
+  $termine->set('field_link', [
+    ['uri' => 'https://www.normattiva.it/eli/stato/DECRETO_LEGISLATIVO/2023/03/31/36/CONSOLIDATED', 'title' => 'Art. 168, d.lgs. 36/2023 - Procedure di gara con sistemi di qualificazione', 'options' => []],
+  ]);
+  $termine->save();
+  return (string) t('Sistema di qualificazione: ripristinata la voce di keryx (soggetta).');
 }
