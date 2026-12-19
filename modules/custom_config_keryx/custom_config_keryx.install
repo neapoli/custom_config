@@ -707,7 +707,7 @@ function custom_config_keryx_update_10021() {
  * della commissione, tracce delle prove, graduatorie finali. Le scuole non reclutano
  * con propri concorsi (il reclutamento è del Ministero e degli USR, le supplenze
  * seguono le graduatorie delle ordinanze ministeriali) e la delibera ANAC 430/2016,
- * all. 2, non elenca l'art. 19 tra gli obblighi delle istituzioni scolastiche. Gli
+ * all. 2, righe 70-72, valuta l'art. 19 non compatibile con le istituzioni scolastiche. Gli
  * avvisi di selezione per incarichi a personale interno o esterno non sono
  * reclutamento: i dati sugli incarichi sono quelli degli artt. 15 e 18 (PerlaPA).
  *
@@ -727,7 +727,7 @@ function _custom_config_keryx_bandi_concorso_scuole() {
   $termine = \Drupal\taxonomy\Entity\Term::load(9467);
   if ($termine && $termine->bundle() === 'obblighi_di_pubblicazione' && !$termine->get('field_persona_responsabile')->isEmpty()) {
     $termine->set('field_persona_responsabile', []);
-    $termine->setDescription('<p>Bandi di concorso per il reclutamento, a qualsiasi titolo, di personale presso l\'amministrazione, criteri di valutazione della commissione, tracce delle prove e graduatorie finali (D.Lgs. 33/2013, art. 19).</p><p>Le istituzioni scolastiche non bandiscono concorsi per il reclutamento del personale: il reclutamento è curato dal Ministero e dagli Uffici scolastici regionali e le supplenze seguono le graduatorie previste dalle ordinanze ministeriali. La delibera ANAC 430/2016 (allegato 2) non elenca l\'art. 19 tra gli obblighi delle scuole. Gli avvisi di selezione per incarichi al personale interno o a esperti esterni non sono procedure di reclutamento: sono pubblicati all\'Albo online e i dati sugli incarichi sono in «Consulenti e collaboratori» (art. 15) e in «Personale – Incarichi conferiti e autorizzati ai dipendenti» (art. 18).</p>');
+    $termine->setDescription('<p>Bandi di concorso per il reclutamento, a qualsiasi titolo, di personale presso l\'amministrazione, criteri di valutazione della commissione, tracce delle prove e graduatorie finali (D.Lgs. 33/2013, art. 19).</p><p>Le istituzioni scolastiche non bandiscono concorsi per il reclutamento del personale: il reclutamento è curato dal Ministero e dagli Uffici scolastici regionali e le supplenze seguono le graduatorie previste dalle ordinanze ministeriali. La delibera ANAC 430/2016 (allegato 2, righe 70-72) valuta l\'art. 19 non compatibile con le istituzioni scolastiche. Gli avvisi di selezione per incarichi al personale interno o a esperti esterni non sono procedure di reclutamento: sono pubblicati all\'Albo online e i dati sugli incarichi sono in «Consulenti e collaboratori» (art. 15) e in «Personale – Incarichi conferiti e autorizzati ai dipendenti» (art. 18).</p>');
     $termine->setFormat('bootstrap_italia_2');
     $termine->save();
     $esiti[] = 'voce non di pertinenza';
@@ -1107,4 +1107,22 @@ function custom_config_keryx_update_10031() {
  */
 function custom_config_keryx_update_10032() {
   return _custom_config_keryx_attestazioni_oiv_keryx();
+}
+
+/**
+ * Bandi di concorso (obbligo 9467): motivazione corretta nella descrizione.
+ *
+ * La delibera ANAC 430/2016, all. 2, elenca l'art. 19 (righe 70-72) e lo valuta non
+ * compatibile con le istituzioni scolastiche ("NO"): la descrizione diceva che non lo
+ * elenca. Si cambia solo quella frase, se il termine ha ancora il testo dell'update 10022.
+ */
+function custom_config_keryx_update_10033() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9467);
+  $vecchio = "La delibera ANAC 430/2016 (allegato 2) non elenca l'art. 19 tra gli obblighi delle scuole.";
+  if (!$termine || !str_contains((string) $termine->getDescription(), $vecchio)) {
+    return (string) t('Bandi di concorso: descrizione già aggiornata o modificata, nessuna modifica.');
+  }
+  $termine->setDescription(str_replace($vecchio, "La delibera ANAC 430/2016 (allegato 2, righe 70-72) valuta l'art. 19 non compatibile con le istituzioni scolastiche.", (string) $termine->getDescription()));
+  $termine->save();
+  return (string) t('Bandi di concorso: motivazione corretta (delibera 430/2016, all. 2, righe 70-72).');
 }
