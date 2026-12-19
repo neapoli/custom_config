@@ -589,6 +589,12 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
  */
 function custom_config_keryx_preprocess_views_view(array &$variables) {
   $view = $variables['view'];
+  // Obbligo 9403 "Atti amministrativi generali" (art. 12, c. 1): collegamenti all'elenco
+  // in CSV e XLSX (schema ANAC art. 12) nell'intestazione del blocco dell'elenco, prima
+  // del filtro, allineati al resto del blocco.
+  if ($view->id() === 'amministrazione_trasparente_obblighi' && $view->current_display === '9403_atti_amministrativi') {
+    $variables['header']['custom_config_keryx_art12'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali::build();
+  }
   // Obbligo 9444: i dati arrivano dalle strutture organizzative (Articolazione), quindi
   // niente messaggio "Nessun dato da pubblicare" di keryx sulla lista dei documenti.
   // Richiede che il modulo giri dopo keryx (peso del modulo, update 10009).
@@ -629,11 +635,6 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
           ->merge(\Drupal\Core\Render\BubbleableMetadata::createFromRenderArray($premi))
           ->applyTo($variables);
       }
-    }
-    // Obbligo 9403 "Atti amministrativi generali" (art. 12, c. 1): elenco in CSV e XLSX
-    // (schema ANAC art. 12), dopo la descrizione e prima dell'elenco dei documenti.
-    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali::OBBLIGO) {
-      $variables['header']['custom_config_keryx_art12'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali::build();
     }
     // Obblighi 9520 e 9521 "Sovvenzioni" (artt. 26 e 27): situazione per annualità, dopo la
     // descrizione e prima dei documenti; sostituisce il messaggio "Nessun dato".
