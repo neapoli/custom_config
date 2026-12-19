@@ -82,3 +82,12 @@ custom_config_keryx.guida:
     _permission: 'create documento content'
   options:
     _admin_route: TRUE
+
+# Amministrazione Trasparente: atti amministrativi generali (art. 12, c. 1), CSV e XLSX.
+custom_config_keryx.dati_art12:
+  path: '/at-dati-strutturati/art12/{formato}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::art12'
+  requirements:
+    _permission: 'access content'
+    formato: 'csv|xlsx'

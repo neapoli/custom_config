@@ -385,14 +385,6 @@ function custom_config_keryx_theme($existing, $type, $theme, $path) {
  * configurazione.
  */
 function custom_config_keryx_views_pre_view(\Drupal\views\ViewExecutable $view, $display_id, array &$args) {
-  // Obbligo 9403 "Atti amministrativi generali": keryx elenca in un'unica tabella
-  // i documenti dell'obbligo e tutte le circolari, in ordine di data; gli atti
-  // generali finiscono in fondo. Si separano i due elenchi (vedi
-  // custom_config_keryx_preprocess_page()).
-  if ($view->id() === 'amministrazione_trasparente_obblighi' && $display_id === '9403_atti_amministrativi') {
-    _custom_config_keryx_9403_separa($view, $display_id, $args);
-    return;
-  }
   // Obbligo 9483 "Recapiti dell'ufficio responsabile" (D.Lgs. 33/2013, art. 35, c. 3; D.P.R.
   // 445/2000, artt. 43 e 72): le strutture scelte nelle impostazioni al posto di quelle di
   // tipo "Dirigenza scolastica" proposte da keryx.
@@ -638,6 +630,11 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
           ->applyTo($variables);
       }
     }
+    // Obbligo 9403 "Atti amministrativi generali" (art. 12, c. 1): elenco in CSV e XLSX
+    // (schema ANAC art. 12), dopo la descrizione e prima dell'elenco dei documenti.
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali::OBBLIGO) {
+      $variables['header']['custom_config_keryx_art12'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali::build();
+    }
     // Obblighi 9520 e 9521 "Sovvenzioni" (artt. 26 e 27): situazione per annualità, dopo la
     // descrizione e prima dei documenti; sostituisce il messaggio "Nessun dato".
     if (isset(\Drupal\custom_config_keryx\AmministrazioneTrasparente\Annualita::VOCI[(int) $termine->id()])) {
@@ -739,12 +736,6 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
  */
 function custom_config_keryx_form_views_exposed_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
   $view = $form_state->get('view');
-  // Pagina dell'obbligo 9403: due elenchi dello stesso blocco, il modulo delle
-  // circolari ha un id proprio (niente id duplicati nella pagina, WCAG 4.1.1).
-  if ($view && !empty($view->custom_config_keryx_9403_circolari)) {
-    $form['#id'] = ($form['#id'] ?? 'views-exposed-form-amministrazione-trasparente-obblighi-9403-atti-amministrativi') . '-circolari';
-    return;
-  }
   if (!$view || $view->id() !== 'albo_storico' || !isset($form['pubblicato_wrapper']['pubblicato_wrapper']['pubblicato'])) {
     return;
   }
@@ -1184,67 +1175,4 @@ function custom_config_keryx_preprocess_page(array &$variables) {
   elseif ($tid === \Drupal\custom_config_keryx\AmministrazioneTrasparente\ProgettiInvestimento::OBBLIGO) {
     $variables['page']['content']['custom_view'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\ProgettiInvestimento::build();
   }
-  elseif ($tid === 9403 && isset($variables['page']['content']['custom_view'])) {
-    $variables['page']['content']['custom_view'] = [
-      '#type' => 'container',
-      'atti_titolo' => [
-        '#type' => 'html_tag',
-        '#tag' => 'h2',
-        '#value' => t('Atti amministrativi generali'),
-        '#attributes' => ['class' => ['container-xxl', 'mt-5', 'h3']],
-      ],
-      'atti' => $variables['page']['content']['custom_view'],
-      'circolari_titolo' => [
-        '#type' => 'html_tag',
-        '#tag' => 'h2',
-        '#value' => t('Circolari'),
-        '#attributes' => ['class' => ['container-xxl', 'mt-5', 'h3']],
-      ],
-      'circolari' => [
-        '#type' => 'view',
-        '#name' => 'amministrazione_trasparente_obblighi',
-        '#display_id' => '9403_atti_amministrativi',
-        '#arguments' => [CUSTOM_CONFIG_KERYX_9403_CIRCOLARI],
-      ],
-    ];
-  }
-}
-
-/**
- * Argomento che distingue l'elenco delle circolari nella pagina dell'obbligo 9403.
- */
-const CUSTOM_CONFIG_KERYX_9403_CIRCOLARI = 'circolari';
-
-/**
- * Separa, nella pagina dell'obbligo 9403, gli atti generali dalle circolari.
- *
- * Il blocco 9403_atti_amministrativi di keryx ha il filtro "obbligo 9403
- * oppure tipo circolare" (gruppo 1, OR): con 670 circolari gli atti generali
- * (direttive, regolamenti, manuali, atti di indirizzo) finiscono nelle ultime
- * pagine. L'art. 12, c. 1, del D.Lgs. 33/2013 nomina le circolari, quindi non si
- * tolgono: lo stesso blocco si mostra due volte, prima con i soli documenti
- * collegati all'obbligo 9403 (lo schema ANAC dell'art. 12, delibera 495/2024,
- * all. 5), poi con le sole circolari. Il secondo elenco ha l'argomento
- * CUSTOM_CONFIG_KERYX_9403_CIRCOLARI, un proprio pager e un proprio campo di
- * ricerca, per non interferire con il primo.
- */
-function _custom_config_keryx_9403_separa(\Drupal\views\ViewExecutable $view, string $display_id, array &$args): void {
-  $display = $view->displayHandlers->get($display_id);
-  $filtri = $display->getOption('filters');
-  if (($args[0] ?? NULL) === CUSTOM_CONFIG_KERYX_9403_CIRCOLARI) {
-    unset($filtri['field_obbligo_di_pubblicazione_target_id'], $filtri['field_tipologia_documento_target_id']);
-    if (isset($filtri['title']['expose'])) {
-      $filtri['title']['expose']['identifier'] = 'titolo_circolare';
-      $filtri['title']['expose']['label'] = t('Cerca circolare');
-    }
-    $pager = $display->getOption('pager');
-    $pager['options']['id'] = 1;
-    $display->setOption('pager', $pager);
-    $view->custom_config_keryx_9403_circolari = TRUE;
-    $args = [];
-  }
-  else {
-    unset($filtri['type']);
-  }
-  $display->setOption('filters', $filtri);
 }

@@ -5,6 +5,7 @@ namespace Drupal\custom_config_keryx\Controller;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
@@ -35,6 +36,30 @@ class DatiStrutturatiController extends ControllerBase {
       $response = new CacheableResponse($json, 200, [
         'Content-Type' => 'application/json; charset=UTF-8',
         'Content-Disposition' => 'inline; filename="articolazione-uffici-art13.json"',
+      ]);
+    }
+    else {
+      throw new NotFoundHttpException();
+    }
+    $response->addCacheableDependency($dati['cache']);
+    return $response;
+  }
+
+  /**
+   * Atti amministrativi generali (art. 12, c. 1) in CSV o XLSX.
+   */
+  public function art12(string $formato): CacheableResponse {
+    $dati = AttiGenerali::dati();
+    if ($formato === 'csv') {
+      $response = new CacheableResponse(AttiGenerali::csv($dati['righe']), 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="atti-amministrativi-generali-art12.csv"',
+      ]);
+    }
+    elseif ($formato === 'xlsx' && ($xlsx = AttiGenerali::xlsx($dati['righe'])) !== NULL) {
+      $response = new CacheableResponse($xlsx, 200, [
+        'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition' => 'attachment; filename="atti-amministrativi-generali-art12.xlsx"',
       ]);
     }
     else {
