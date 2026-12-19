@@ -448,9 +448,11 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     return;
   }
   // Obbligo 9445 "Organigramma": grafico SVG e versione testuale dalle strutture
-  // organizzative (art. 13, c. 1, lett. c; schema ANAC, delibera 495/2024).
+  // organizzative (art. 13, c. 1, lett. c; schema ANAC, delibera 495/2024). Riquadro
+  // "Descrizione e riferimenti normativi" aperto di default, come per 9444.
   if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma::OBBLIGO && ($variables['view_mode'] ?? '') === 'full') {
     $variables['content']['custom_config_keryx_organigramma'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Organigramma::build();
+    $variables['item_show'] = TRUE;
     return;
   }
   // Obbligo 9461 "Tassi di assenza trimestrali": con la gestione automatica di keryx i
