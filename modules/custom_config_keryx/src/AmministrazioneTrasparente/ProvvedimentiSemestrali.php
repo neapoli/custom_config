@@ -15,8 +15,8 @@ use Drupal\Core\Url;
  * e le lett. a e c sono state abrogate dal D.Lgs. 97/2016 (delibera ANAC 1310/2016,
  * § 5.5).
  *
- * L'elenco della lett. b si compone da solo dalle determine negoziali pubblicate
- * (tipologia "Determine negoziali"): data e numero di protocollo, oggetto, CIG con il
+ * L'elenco della lett. b si compone da solo dai provvedimenti pubblicati in Bandi di
+ * gara e contratti (tipologie in self::TIPOLOGIE): data e numero di protocollo, oggetto, CIG con il
  * collegamento ai dati ANAC, affidatario e importo (letti dal PDF al salvataggio da
  * DeterminaPdf, correggibili a mano nel documento). Filtri per anno e semestre,
  * esportazione CSV, XLSX e JSON. Riproduce il modulo PASW at_provvedimenti_semestrali.
@@ -35,6 +35,16 @@ final class ProvvedimentiSemestrali {
   const ANAC = 'https://dati.anticorruzione.it/superset/dashboard/dettaglio_cig/?cig=';
 
   /**
+   * Tipologie dei provvedimenti della scelta del contraente (lett. b).
+   *
+   * Determine e decisioni a contrarre, bandi, avvisi, aggiudicazioni e nomine delle
+   * commissioni giudicatrici pubblicati in Bandi di gara e contratti. Non i contratti
+   * (non sono provvedimenti: c'è la loro determina) né gli avvisi di selezione del
+   * personale (albo).
+   */
+  const TIPOLOGIE = ['Determine negoziali', 'Bandi e gare', 'Commissioni giudicatrici'];
+
+  /**
    * Determine negoziali pubblicate, dalla più recente.
    *
    * @return array
@@ -43,7 +53,7 @@ final class ProvvedimentiSemestrali {
    */
   public static function righe(): array {
     $storage = \Drupal::entityTypeManager()->getStorage('node');
-    $tipologie = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties(['name' => DeterminaPdf::TIPOLOGIA]);
+    $tipologie = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties(['name' => self::TIPOLOGIE, 'vid' => 'tipologia_documenti']);
     if (!$tipologie) {
       return [];
     }
@@ -52,6 +62,7 @@ final class ProvvedimentiSemestrali {
       ->condition('status', 1)
       ->condition('field_tipologia_documento', array_keys($tipologie), 'IN')
       ->exists('field_data_inizio')
+      ->exists('field_obbligo_di_pubblicazione')
       ->execute();
     $fuso = new \DateTimeZone(\Drupal::config('system.date')->get('timezone.default') ?: 'Europe/Rome');
     $righe = [];
@@ -61,6 +72,7 @@ final class ProvvedimentiSemestrali {
         $data->setTimezone($fuso);
         $importo = $node->hasField(DeterminaPdf::CAMPO_IMPORTO) ? $node->get(DeterminaPdf::CAMPO_IMPORTO)->value : NULL;
         $righe[] = [
+          'nid' => (int) $node->id(),
           'anno' => (int) $data->format('Y'),
           'semestre' => (int) $data->format('n') <= 6 ? 1 : 2,
           'ordine' => $data->format('Y-m-d') . sprintf('%010d', $node->id()),
@@ -218,7 +230,7 @@ final class ProvvedimentiSemestrali {
     foreach (['tutti' => 'Tutti', 1 => '1° semestre (gennaio-giugno)', 2 => '2° semestre (luglio-dicembre)'] as $v => $l) {
       $opzioniSemestre .= '<option value="' . $v . '"' . ((string) $v === (string) $semestre ? ' selected' : '') . '>' . $l . '</option>';
     }
-    $html = '<p>Elenco dei provvedimenti del Dirigente scolastico per la scelta del contraente (D.Lgs. 33/2013, art. 23, c. 1, lett. b), aggiornato automaticamente dalle determine negoziali pubblicate in Amministrazione trasparente. Gli accordi con soggetti privati o con altre amministrazioni (lett. d) sono i documenti elencati in fondo alla pagina.</p>';
+    $html = '<p>Elenco dei provvedimenti del Dirigente scolastico per la scelta del contraente (D.Lgs. 33/2013, art. 23, c. 1, lett. b), aggiornato automaticamente dalle determine, dai bandi e avvisi, dalle aggiudicazioni e dalle nomine delle commissioni pubblicati in Bandi di gara e contratti. Gli accordi con soggetti privati o con altre amministrazioni (lett. d) sono i documenti elencati in fondo alla pagina.</p>';
     $html .= '<form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">'
       . '<div><label for="art23-anno" class="form-label">Anno</label><select id="art23-anno" name="anno" class="form-select">' . $opzioniAnno . '</select></div>'
       . '<div><label for="art23-semestre" class="form-label">Semestre</label><select id="art23-semestre" name="semestre" class="form-select">' . $opzioniSemestre . '</select></div>'
