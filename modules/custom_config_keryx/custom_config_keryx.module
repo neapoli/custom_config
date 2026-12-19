@@ -1111,8 +1111,12 @@ function _custom_config_keryx_cron_perlapa(): void {
   if (!\Drupal::config('custom_config_keryx.settings')->get('perlapa_attestazioni')) {
     return;
   }
-  $ultimo = \Drupal::state()->get(\Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa::STATO)['data'] ?? 0;
-  if (date('Y-m-d', $ultimo) === date('Y-m-d')) {
+  // Una volta al giorno; se l'ultimo tentativo non ha letto nessun anno (PerlaPA
+  // non raggiungibile, per esempio in manutenzione) riprova al cron successivo.
+  $esito = \Drupal::state()->get(\Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa::STATO) ?? [];
+  $ultimo = $esito['data'] ?? 0;
+  $riuscito = !empty($esito['per_anno']);
+  if ($riuscito && date('Y-m-d', $ultimo) === date('Y-m-d')) {
     return;
   }
   try {

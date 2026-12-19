@@ -1104,3 +1104,25 @@ function custom_config_keryx_update_10029() {
   }
   return $fatti ? 'Voci pubblicate: ' . implode('; ', $fatti) : 'Nessuna voce da pubblicare.';
 }
+
+/**
+ * Attiva l'allineamento giornaliero con PerlaPA e le attestazioni.
+ *
+ * Consulenti e collaboratori (D.Lgs. 33/2013, art. 15; D.Lgs. 165/2001, art.
+ * 53, c. 14): con il collegamento PerlaPA e il codice ente nelle impostazioni
+ * di keryx, il cron crea un documento per incarico con l'attestazione
+ * dell'insussistenza di conflitti di interesse. Prima era spento per
+ * impostazione predefinita, e le attestazioni si caricavano a mano: ora è
+ * attivo, come l'automatismo dei siti PASW. Si può spegnere dalle impostazioni.
+ */
+function custom_config_keryx_update_10030() {
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  if ($config->get('perlapa_attestazioni')) {
+    return 'Allineamento con PerlaPA già attivo.';
+  }
+  $config->set('perlapa_attestazioni', TRUE)->save();
+  $ente = \Drupal\custom_config_keryx\AmministrazioneTrasparente\PerlaPa::codiceEnte();
+  return $ente
+    ? "Allineamento con PerlaPA attivato (codice ente $ente): parte al prossimo cron."
+    : 'Allineamento con PerlaPA attivato, ma il codice ente non è nel collegamento Perla PA delle impostazioni di keryx: va inserito perché parta.';
+}

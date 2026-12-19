@@ -5,7 +5,7 @@ durata_massima: 60
 art13_organi: {  }
 art13_uffici: {  }
 organigramma_strutture: {  }
-perlapa_attestazioni: false
+perlapa_attestazioni: true
 tipologie_bandi_concorso: {  }
 premi_art20: {  }
 premi_usr_url: ''
