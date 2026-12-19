@@ -35,6 +35,11 @@ final class ProvvedimentiSemestrali {
   const ANAC = 'https://dati.anticorruzione.it/superset/dashboard/dettaglio_cig/?cig=';
 
   /**
+   * Righe per pagina in ogni semestre.
+   */
+  const PER_PAGINA = 20;
+
+  /**
    * Tipologie dei provvedimenti della scelta del contraente (lett. b).
    *
    * Determine e decisioni a contrarre, bandi, avvisi, aggiudicazioni e nomine delle
@@ -256,10 +261,29 @@ final class ProvvedimentiSemestrali {
     if (!$gruppi) {
       $html .= '<p><em>Nessun provvedimento nel periodo scelto.</em></p>';
     }
+    // Un riquadro richiudibile per semestre (aperto il più recente o quello di cui si
+    // sfogliano le pagine) e un paginatore di PER_PAGINA righe per semestre.
+    $pagine = (array) \Drupal::request()->query->all('pagina');
+    $aperto = array_key_first($gruppi);
+    foreach (array_keys($gruppi) as $chiave) {
+      if (isset($pagine[$chiave])) {
+        $aperto = $chiave;
+      }
+    }
+    $html .= '<div class="accordion mt-3" id="art23-semestri">';
     foreach ($gruppi as $chiave => $voci) {
       [$a, $s] = explode('-', $chiave);
-      $html .= '<h3 class="h5 mt-4">' . $s . '° semestre ' . $a . ' <span class="badge bg-secondary">' . count($voci) . '</span></h3>';
-      $html .= '<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th scope="col">Data</th><th scope="col">Provvedimento</th><th scope="col">CIG</th><th scope="col">Affidatario</th><th scope="col">Importo</th></tr></thead><tbody>';
+      $id = 'art23-' . $a . '-' . $s;
+      $apri = $chiave === $aperto;
+      $totale = count($voci);
+      $numeroPagine = max(1, (int) ceil($totale / self::PER_PAGINA));
+      $pagina = min($numeroPagine, max(1, (int) ($pagine[$chiave] ?? 1)));
+      $voci = array_slice($voci, ($pagina - 1) * self::PER_PAGINA, self::PER_PAGINA);
+      $html .= '<div class="accordion-item"><h3 class="accordion-header" id="' . $id . '-titolo">'
+        . '<button class="accordion-button' . ($apri ? '' : ' collapsed') . '" type="button" data-bs-toggle="collapse" data-bs-target="#' . $id . '" aria-expanded="' . ($apri ? 'true' : 'false') . '" aria-controls="' . $id . '">'
+        . $s . '° semestre ' . $a . ' – ' . $totale . ' provvedimenti</button></h3>'
+        . '<div id="' . $id . '" class="accordion-collapse collapse' . ($apri ? ' show' : '') . '" role="region" aria-labelledby="' . $id . '-titolo"><div class="accordion-body">';
+      $html .= '<div class="table-responsive"><table class="table table-sm table-striped"><caption class="visually-hidden">Provvedimenti del ' . $s . '° semestre ' . $a . '</caption><thead><tr><th scope="col">Data</th><th scope="col">Provvedimento</th><th scope="col">CIG</th><th scope="col">Affidatario</th><th scope="col">Importo</th></tr></thead><tbody>';
       foreach ($voci as $r) {
         $html .= '<tr><td>' . $e($r['data']) . '</td>'
           . '<td><a href="' . $e($r['url']) . '">' . $e($r['titolo']) . '</a>'
@@ -269,13 +293,25 @@ final class ProvvedimentiSemestrali {
           . '<td class="text-nowrap">' . $e(self::importo($r)) . '</td></tr>';
       }
       $html .= '</tbody></table></div>';
+      if ($numeroPagine > 1) {
+        $html .= '<nav class="pagination-wrapper justify-content-center" aria-label="Pagine del ' . $s . '° semestre ' . $a . '"><ul class="pagination">';
+        for ($n = 1; $n <= $numeroPagine; $n++) {
+          $url = Url::fromRoute('<current>', [], ['query' => ['anno' => $anno, 'semestre' => $semestre, 'pagina' => [$chiave => $n]], 'fragment' => $id . '-titolo'])->toString();
+          $html .= $n === $pagina
+            ? '<li class="page-item active"><a class="page-link" href="' . $e($url) . '" aria-current="page">' . $n . '</a></li>'
+            : '<li class="page-item"><a class="page-link" href="' . $e($url) . '">' . $n . '</a></li>';
+        }
+        $html .= '</ul></nav>';
+      }
+      $html .= '</div></div></div>';
     }
+    $html .= '</div>';
     return [
       '#markup' => Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-art23"><div class="container"><div class="row variable-gutters"><div class="col-12">' . $html . '</div></div></div></section>'),
-      '#weight' => -10,
+      '#weight' => 100,
       '#cache' => [
         'tags' => ['node_list:documento'],
-        'contexts' => ['url.query_args:anno', 'url.query_args:semestre', 'user.permissions'],
+        'contexts' => ['url.query_args:anno', 'url.query_args:semestre', 'url.query_args:pagina', 'user.permissions'],
       ],
     ];
   }
