@@ -105,7 +105,6 @@ function custom_config_keryx_install() {
   _custom_config_keryx_blocchi_at_tema();
   _custom_config_keryx_tipologie_standard();
   _custom_config_keryx_articolazione();
-  _custom_config_keryx_programmazione_strategica();
   _custom_config_keryx_attestazioni_oiv();
   _custom_config_keryx_incarichi_dirigenziali();
   // Bandi di concorso (art. 19): nessuna tipologia per impostazione predefinita (update 10022).
@@ -567,56 +566,41 @@ function custom_config_keryx_update_10018() {
 }
 
 /**
- * Documenti di programmazione strategico-gestionale (obbligo 9404): di pertinenza.
+ * Documenti di programmazione strategico-gestionale (obbligo 9404): come keryx.
  *
- * keryx li indica come "non di pertinenza" (definiti dal MIM e dall'USR), con
- * rimando alla delibera ANAC 430/2016. Ma la voce è stata aggiunta all'art. 12,
- * c. 1, del D.Lgs. 33/2013 dal D.Lgs. 97/2016, dopo quella delibera; le linee
- * guida ANAC 1310/2016 li definiscono come "documenti di programmazione
- * strategico-gestionale propri di ogni ente, con tali intendendosi gli atti di
- * indirizzo generali", e la voce è nella griglia di attestazione dei revisori
- * (delibera ANAC 168/2026, all. 1). Per la scuola sono l'atto di indirizzo del
- * dirigente e il PTOF (D.P.R. 275/1999, art. 3).
- *
- * La pertinenza mostrata dal tema dipende dal campo "Persona responsabile"
- * (vuoto: non di pertinenza). Si modifica il termine solo se ha ancora il testo
- * della distribuzione.
+ * Su decisione dell'utente (19/12/2026) la voce torna come nella distribuzione
+ * di keryx: "non di pertinenza" (campo "Persona responsabile" vuoto), con la
+ * descrizione e il riferimento originali. Si modifica il termine solo se ha
+ * ancora il testo messo dall'update 10019. I documenti collegati restano.
  *
  * @return string
  *   L'esito, anche per drush updb.
  */
-function _custom_config_keryx_programmazione_strategica() {
+function _custom_config_keryx_programmazione_strategica_keryx() {
   $termine = \Drupal\taxonomy\Entity\Term::load(9404);
   if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione') {
     return (string) t('Documenti di programmazione strategico-gestionale: termine 9404 non trovato, nessuna modifica.');
   }
-  if (!str_contains((string) $termine->getDescription(), 'non è di pertinenza') && !$termine->get('field_persona_responsabile')->isEmpty()) {
-    return (string) t('Documenti di programmazione strategico-gestionale: già di pertinenza, nessuna modifica.');
+  if (!str_contains((string) $termine->getDescription(), "Atti di indirizzo generali propri dell'istituzione scolastica")) {
+    return (string) t('Documenti di programmazione strategico-gestionale: già come keryx, nessuna modifica.');
   }
-  $termine->setDescription('<p>Atti di indirizzo generali propri dell\'istituzione scolastica (D.Lgs. 33/2013, art. 12, c. 1; delibera ANAC 1310/2016): l\'atto di indirizzo del Dirigente scolastico per le attività della scuola e il Piano triennale dell\'offerta formativa (PTOF) elaborato sulla base di esso, con i piani di miglioramento (D.P.R. 275/1999, art. 3, cc. 1, 3 e 4).</p><p>Il PTOF è pubblicato anche nel Portale unico dei dati della scuola, Scuola in chiaro (L. 107/2015, art. 1, c. 17).</p>');
+  $termine->setDescription("<p>Direttive ministri, documento di programmazione, obiettivi strategici in materia di prevenzione della corruzione e trasparenza.</p><p><strong>La presente sottosezione non è di pertinenza dell'Istituzione scolastica. Direttive ministri, documento di programmazione, obiettivi strategici in materia di prevenzione della corruzione e trasparenza sono definiti dal MIM e dall'Ufficio Scolastico Regionale per gli ambiti di relativa competenza</strong></p>");
   $termine->setFormat('bootstrap_italia_2');
-  $termine->set('field_persona_responsabile', 'Dirigente scolastico');
-  $link = $termine->get('field_link')->getValue();
-  $uri = array_column($link, 'uri');
-  foreach ([
-    ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1999-03-08;275~art3', 'title' => 'Art. 3, d.P.R. n. 275/1999'],
-    ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2015-07-13;107~art1', 'title' => 'Art. 1, c. 17, l. n. 107/2015'],
-    ['uri' => 'https://www.anticorruzione.it/-/determinazione-n.-1310-del-28/12/2016-rif.-1', 'title' => 'Delibera ANAC n. 1310 del 28 dicembre 2016'],
-  ] as $nuovo) {
-    if (!in_array($nuovo['uri'], $uri, TRUE)) {
-      $link[] = $nuovo + ['options' => []];
-    }
-  }
-  $termine->set('field_link', $link);
+  $termine->set('field_persona_responsabile', NULL);
+  $termine->set('field_link', [[
+    'uri' => 'https://www.normattiva.it/eli/stato/DECRETO_LEGISLATIVO/2013/03/14/33/CONSOLIDATED/20160922',
+    'title' => 'Art. 12, c. 1, d.lgs. n. 33/2013',
+    'options' => [],
+  ]]);
   $termine->save();
-  return (string) t('Documenti di programmazione strategico-gestionale: ora di pertinenza della scuola (atto di indirizzo e PTOF, D.Lgs. 33/2013, art. 12, c. 1).');
+  return (string) t('Documenti di programmazione strategico-gestionale: ripristinata la voce di keryx (non di pertinenza).');
 }
 
 /**
- * Documenti di programmazione strategico-gestionale (art. 12, c. 1): di pertinenza della scuola.
+ * Documenti di programmazione strategico-gestionale: superato dall'update 10031.
  */
 function custom_config_keryx_update_10019() {
-  return _custom_config_keryx_programmazione_strategica();
+  return (string) t('Documenti di programmazione strategico-gestionale: nessuna modifica (la voce resta come keryx, update 10031).');
 }
 
 /**
@@ -1125,4 +1109,11 @@ function custom_config_keryx_update_10030() {
   return $ente
     ? "Allineamento con PerlaPA attivato (codice ente $ente): parte al prossimo cron."
     : 'Allineamento con PerlaPA attivato, ma il codice ente non è nel collegamento Perla PA delle impostazioni di keryx: va inserito perché parta.';
+}
+
+/**
+ * Documenti di programmazione strategico-gestionale (obbligo 9404): torna come keryx.
+ */
+function custom_config_keryx_update_10031() {
+  return _custom_config_keryx_programmazione_strategica_keryx();
 }
