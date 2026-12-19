@@ -166,6 +166,17 @@ class Organigramma {
         $figli[$p][] = $nid;
       }
     }
+    // Organi collegiali che "dipendono" dalla dirigenza: ai lati, non sotto. Il Consiglio
+    // di istituto non dipende dal Dirigente (D.Lgs. 297/1994, artt. 8 e 10).
+    if ($centro !== NULL) {
+      foreach ($figli[$centro] as $i => $f) {
+        if ($tipo($nodi[$f]) === 'Organo collegiale') {
+          unset($figli[$centro][$i]);
+          $radici[] = $f;
+        }
+      }
+      $figli[$centro] = array_values($figli[$centro]);
+    }
     // Radici: organi collegiali ai lati della dirigenza, il resto sotto la dirigenza.
     $lati = [];
     foreach ($radici as $nid) {
@@ -295,7 +306,30 @@ class Organigramma {
     if ($centro !== NULL) {
       // Dirigenza: riga dei lati, poi il suo sottoalbero sotto i lati.
       $sotto = $figli[$centro];
-      $lSotto = $sotto ? array_sum(array_map($larghezza, $sotto)) + self::SPAZIO_X * (count($sotto) - 1) : 0;
+      // Sotto la dirigenza: le strutture semplici dello stesso tipo raggruppate in una
+      // colonna (es. i plessi), quelle con uffici dipendenti (es. DSGA) con il loro albero.
+      // Così il grafico resta stretto e leggibile anche con molte strutture.
+      $tipoDi = fn($nid) => $nodi[$nid]->get('field_tipologia_struttura')->entity?->label() ?? '';
+      $perTipo = [];
+      foreach ($sotto as $f) {
+        if (!$figli[$f]) {
+          $perTipo[$tipoDi($f)][] = $f;
+        }
+      }
+      $unita = [];
+      $fatti = [];
+      foreach ($sotto as $f) {
+        if ($figli[$f]) {
+          $unita[] = ['nodo', $f];
+        }
+        elseif (!isset($fatti[$tipoDi($f)])) {
+          $fatti[$tipoDi($f)] = TRUE;
+          $membri = $perTipo[$tipoDi($f)];
+          $unita[] = count($membri) > 1 ? ['gruppo', $membri] : ['nodo', $membri[0]];
+        }
+      }
+      $lUnita = fn($u) => $u[0] === 'gruppo' ? self::L + self::RIENTRO : $larghezza($u[1]);
+      $lSotto = $unita ? array_sum(array_map($lUnita, $unita)) + self::SPAZIO_X * (count($unita) - 1) : 0;
       $lSinistra = array_sum(array_map($larghezza, $sinistra)) + self::SPAZIO_X * count($sinistra);
       $lDestra = array_sum(array_map($larghezza, $destra)) + self::SPAZIO_X * count($destra);
       $cx = max($lSinistra + self::L / 2, $lSotto / 2);
@@ -320,11 +354,27 @@ class Organigramma {
         $linee[] = [$cx, self::A, $cx, $mezzo];
         $xx = $cx - $lSotto / 2;
         $centri = [];
-        foreach ($sotto as $f) {
-          $posiziona($f, $xx, $ys);
-          $centri[] = $pos[$f][0] + self::L / 2;
-          $linee[] = [$pos[$f][0] + self::L / 2, $mezzo, $pos[$f][0] + self::L / 2, $ys];
-          $xx += $larghezza($f) + self::SPAZIO_X;
+        foreach ($unita as [$genere, $membri]) {
+          if ($genere === 'gruppo') {
+            // Strutture semplici dello stesso tipo (es. i plessi): in colonna.
+            $px = $xx + 12;
+            $yy = $ys;
+            $hh = self::A / 1.4;
+            foreach ($membri as $f) {
+              $pos[$f] = [$xx + self::RIENTRO, $yy, self::L, $hh];
+              $linee[] = [$px, $yy + $hh / 2, $xx + self::RIENTRO, $yy + $hh / 2];
+              $yy += $hh + 14;
+            }
+            $linee[] = [$px, $mezzo, $px, $yy - 14 - $hh / 2];
+            $centri[] = $px;
+            $xx += self::L + self::RIENTRO + self::SPAZIO_X;
+          }
+          else {
+            $posiziona($membri, $xx, $ys);
+            $centri[] = $pos[$membri][0] + self::L / 2;
+            $linee[] = [$pos[$membri][0] + self::L / 2, $mezzo, $pos[$membri][0] + self::L / 2, $ys];
+            $xx += $larghezza($membri) + self::SPAZIO_X;
+          }
         }
         $linee[] = [min($cx, min($centri)), $mezzo, max($cx, max($centri)), $mezzo];
       }
@@ -348,7 +398,7 @@ class Organigramma {
     $n = fn($v) => rtrim(rtrim(number_format($v, 1, '.', ''), '0'), '.');
 
     $e = fn($s) => Html::escape((string) $s);
-    $svg = '<div class="table-responsive"><svg role="img" aria-labelledby="organigramma-titolo organigramma-desc" viewBox="0 0 ' . $n($w) . ' ' . $n($h) . '" style="width:100%;min-width:' . min(720, (int) $w) . 'px;height:auto;max-width:' . (int) ($w * 1.1) . 'px;background:#fff;font-family:\'Titillium Web\',Arial,sans-serif">'
+    $svg = '<div class="table-responsive"><svg role="img" aria-labelledby="organigramma-titolo organigramma-desc" viewBox="0 0 ' . $n($w) . ' ' . $n($h) . '" style="width:100%;min-width:' . min(560, (int) $w) . 'px;height:auto;max-width:' . (int) ($w * 1.1) . 'px;background:#fff;font-family:\'Titillium Web\',Arial,sans-serif">'
       . '<title id="organigramma-titolo">Organigramma - ' . $e($scuola) . '</title>'
       . '<desc id="organigramma-desc">Rappresentazione grafica della struttura organizzativa: ' . $e(implode(', ', array_map(fn($x) => $x->label(), $nodi))) . '. La versione testuale accessibile segue il grafico.</desc>'
       . '<g stroke="#5d7083" stroke-width="1.5" fill="none">';
