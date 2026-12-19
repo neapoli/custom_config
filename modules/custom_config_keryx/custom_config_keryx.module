@@ -439,9 +439,12 @@ function custom_config_keryx_preprocess_taxonomy_term(array &$variables) {
     $variables['content']['field_frequenza_aggiornamento'][0] = ['#markup' => t('Semestrale (art. 23, c. 1, d.lgs. n. 33/2013)')];
   }
   // Obbligo 9444 "Articolazione degli uffici": tabelle e dati strutturati dello schema
-  // ANAC art. 13 (delibera 495/2024), ricavati dalle strutture organizzative.
+  // ANAC art. 13 (delibera 495/2024), ricavati dalle strutture organizzative. Stanno nel
+  // riquadro "Descrizione e riferimenti normativi", chiuso di default: lo si apre perché
+  // i dati siano subito visibili (item_show, accordion di Bootstrap Italia del tema).
   if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && (int) $term->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::OBBLIGO && ($variables['view_mode'] ?? '') === 'full') {
     $variables['content']['custom_config_keryx_art13'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Articolazione::build();
+    $variables['item_show'] = TRUE;
     return;
   }
   // Obbligo 9445 "Organigramma": grafico SVG e versione testuale dalle strutture
