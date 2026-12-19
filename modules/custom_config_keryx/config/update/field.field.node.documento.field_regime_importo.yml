@@ -1,0 +1,18 @@
+langcode: it
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_regime_importo
+    - node.type.documento
+id: node.documento.field_regime_importo
+field_name: field_regime_importo
+entity_type: node
+bundle: documento
+label: 'Regime dell''importo'
+description: 'Per esempio IVA esclusa, IVA inclusa, Netto, Lordo omnicomprensivo. Per le determine negoziali il sito lo legge dal PDF insieme all''importo.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

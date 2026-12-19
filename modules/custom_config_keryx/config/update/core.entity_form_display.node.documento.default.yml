@@ -4,6 +4,7 @@ dependencies:
   config:
     - field.field.node.documento.body
     - field.field.node.documento.field_abstract
+    - field.field.node.documento.field_affidatario
     - field.field.node.documento.field_allegati
     - field.field.node.documento.field_anno_scolastico
     - field.field.node.documento.field_argomenti
@@ -27,6 +28,7 @@ dependencies:
     - field.field.node.documento.field_persone
     - field.field.node.documento.field_progetti
     - field.field.node.documento.field_protocollo
+    - field.field.node.documento.field_regime_importo
     - field.field.node.documento.field_servizio
     - field.field.node.documento.field_struttura_responsabile
     - field.field.node.documento.field_timeline
@@ -199,8 +201,10 @@ third_party_settings:
         formatter: closed
     group_amministrazione_trasparent:
       children:
-        - field_importo
         - field_obbligo_di_pubblicazione
+        - field_affidatario
+        - field_importo
+        - field_regime_importo
       label: 'Amministrazione trasparente'
       region: content
       parent_name: ''
@@ -219,6 +223,22 @@ targetEntityType: node
 bundle: documento
 mode: default
 content:
+  field_affidatario:
+    type: string_textfield
+    weight: 37
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_regime_importo:
+    type: string_textfield
+    weight: 39
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
   body:
     type: text_textarea_with_summary
     weight: 9
@@ -373,7 +393,7 @@ content:
     third_party_settings: {  }
   field_importo:
     type: number
-    weight: 35
+    weight: 38
     region: content
     settings:
       placeholder: ''

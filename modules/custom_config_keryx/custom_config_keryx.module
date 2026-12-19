@@ -49,6 +49,8 @@ function custom_config_keryx_node_presave(NodeInterface $node) {
     return;
   }
   _custom_config_keryx_non_pubblicabile($node);
+  // Provvedimenti semestrali (art. 23, c. 1, lett. b): affidatario e importo dal PDF.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\DeterminaPdf::alSalvataggio($node);
 
   $field = CUSTOM_CONFIG_KERYX_REGISTRO_FIELD;
   $original = $node->isNew() ? NULL : ($node->original ?? NULL);
@@ -694,6 +696,11 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     }
     // Obbligo 9481 "Tipologie di procedimento" (art. 35, c. 1): tabella dei procedimenti con
     // uffici e recapiti dalle strutture, dopo la descrizione e prima dei documenti.
+    // Obbligo 9485 "Provvedimenti dirigenti amministrativi" (art. 23, c. 1): elenco
+    // semestrale generato dalle determine negoziali, sopra gli accordi elencati da keryx.
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\ProvvedimentiSemestrali::OBBLIGO) {
+      $variables['header']['custom_config_keryx_art23'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\ProvvedimentiSemestrali::build();
+    }
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::OBBLIGO) {
       $variables['header']['custom_config_keryx_procedimenti'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti::build();
       $senzaMessaggio[(int) $termine->id()] = TRUE;

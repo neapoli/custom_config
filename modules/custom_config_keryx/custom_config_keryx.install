@@ -1163,3 +1163,17 @@ function custom_config_keryx_update_10035() {
   $campi = array_filter($applicate, fn($n) => str_contains($n, 'procedimento'));
   return (string) t('Servizio, campi per le tipologie di procedimento: @c.', ['@c' => $campi ? implode(', ', $campi) : 'nessuna modifica']);
 }
+
+/**
+ * Documento: campi Affidatario e Regime dell'importo (D.Lgs. 33/2013, art. 23, c. 1, lett. b).
+ *
+ * Servono all'elenco semestrale dei provvedimenti dei dirigenti (obbligo 9485,
+ * ProvvedimentiSemestrali), con il campo Importo di keryx: per le determine
+ * negoziali li compila la lettura del PDF al salvataggio (DeterminaPdf), solo se
+ * vuoti. Riquadro "Amministrazione trasparente" del form (config/update).
+ */
+function custom_config_keryx_update_10036() {
+  $applicate = _custom_config_apply_configs('update', 'custom_config_keryx');
+  $campi = array_filter($applicate, fn($n) => str_contains($n, 'affidatario') || str_contains($n, 'regime_importo'));
+  return (string) t('Documento, campi Affidatario e Regime dell\'importo: @c.', ['@c' => $campi ? implode(', ', $campi) : 'nessuna modifica']);
+}

@@ -1,0 +1,18 @@
+langcode: it
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_affidatario
+    - node.type.documento
+id: node.documento.field_affidatario
+field_name: field_affidatario
+entity_type: node
+bundle: documento
+label: 'Affidatario'
+description: 'Operatore economico o persona a cui è affidato il contratto (elenco semestrale dei provvedimenti, D.Lgs. 33/2013, art. 23, c. 1, lett. b). Per le determine negoziali il sito lo legge dal PDF al salvataggio, se il campo è vuoto.'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

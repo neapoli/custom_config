@@ -91,3 +91,12 @@ custom_config_keryx.dati_art12:
   requirements:
     _permission: 'access content'
     formato: 'csv|xlsx'
+
+# Amministrazione Trasparente: provvedimenti dei dirigenti (art. 23, c. 1, lett. b), CSV, XLSX e JSON.
+custom_config_keryx.dati_art23:
+  path: '/at-dati-strutturati/art23/{formato}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::art23'
+  requirements:
+    _permission: 'access content'
+    formato: 'csv|xlsx|json'

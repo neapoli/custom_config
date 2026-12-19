@@ -9,6 +9,7 @@ use Drupal\custom_config_keryx\AmministrazioneTrasparente\AttiGenerali;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Bilanci;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Premi;
 use Drupal\custom_config_keryx\AmministrazioneTrasparente\Procedimenti;
+use Drupal\custom_config_keryx\AmministrazioneTrasparente\ProvvedimentiSemestrali;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -95,6 +96,36 @@ class DatiStrutturatiController extends ControllerBase {
   /**
    * Tipologie di procedimento (art. 35) in CSV.
    */
+  /**
+   * Provvedimenti dei dirigenti (art. 23, c. 1, lett. b): anno e semestre dall'indirizzo.
+   */
+  public function art23(string $formato): CacheableResponse {
+    $righe = ProvvedimentiSemestrali::righe();
+    [, $anno, $semestre] = ProvvedimentiSemestrali::scelta($righe);
+    $righe = ProvvedimentiSemestrali::filtra($righe, $anno, $semestre);
+    $nome = 'provvedimenti-dirigenti-art23-' . $anno . ($semestre === 'tutti' ? '' : '-s' . $semestre);
+    if ($formato === 'xlsx' && ($xlsx = ProvvedimentiSemestrali::xlsx($righe)) !== NULL) {
+      $response = new CacheableResponse($xlsx, 200, [
+        'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition' => 'attachment; filename="' . $nome . '.xlsx"',
+      ]);
+    }
+    elseif ($formato === 'json') {
+      $response = new CacheableResponse(ProvvedimentiSemestrali::json($righe), 200, [
+        'Content-Type' => 'application/json; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="' . $nome . '.json"',
+      ]);
+    }
+    else {
+      $response = new CacheableResponse(ProvvedimentiSemestrali::csv($righe), 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="' . $nome . '.csv"',
+      ]);
+    }
+    $response->getCacheableMetadata()->addCacheTags(['node_list:documento'])->addCacheContexts(['url.query_args:anno', 'url.query_args:semestre']);
+    return $response;
+  }
+
   public function procedimenti(): CacheableResponse {
     $response = new CacheableResponse(Procedimenti::csv(), 200, [
       'Content-Type' => 'text/csv; charset=UTF-8',
