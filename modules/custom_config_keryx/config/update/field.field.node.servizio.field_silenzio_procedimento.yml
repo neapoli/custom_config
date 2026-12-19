@@ -1,0 +1,21 @@
+langcode: it
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_silenzio_procedimento
+    - node.type.servizio
+  module:
+    - text
+id: node.servizio.field_silenzio_procedimento
+field_name: field_silenzio_procedimento
+entity_type: node
+bundle: servizio
+label: 'Silenzio-assenso e dichiarazioni sostitutive'
+description: 'Se il provvedimento può essere sostituito da una dichiarazione dell''interessato o se il procedimento si conclude con il silenzio-assenso (art. 35, c. 1, lett. g).'
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats: {  }
+field_type: text_long

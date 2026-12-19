@@ -11,6 +11,7 @@ premi_art20: {  }
 premi_usr_url: ''
 procedimenti_strutture: {  }
 procedimenti_esclusi: {  }
+procedimenti_interni: {  }
 procedimenti_potere_sostitutivo: ''
 procedimenti_potere_sostitutivo_url: ''
 dichiarazioni_strutture: {  }

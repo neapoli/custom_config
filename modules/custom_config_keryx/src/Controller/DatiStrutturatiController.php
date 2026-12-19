@@ -101,7 +101,7 @@ class DatiStrutturatiController extends ControllerBase {
       'Content-Disposition' => 'attachment; filename="tipologie-di-procedimento.csv"',
     ]);
     $response->addCacheableDependency(\Drupal::config('custom_config_keryx.settings'));
-    $response->getCacheableMetadata()->addCacheTags(['node_list:struttura_organizzativa', 'node_list:persona']);
+    $response->getCacheableMetadata()->addCacheTags(['node_list:struttura_organizzativa', 'node_list:persona', 'node_list:luogo', 'node_list:servizio', 'node_list:paragraph']);
     return $response;
   }
 

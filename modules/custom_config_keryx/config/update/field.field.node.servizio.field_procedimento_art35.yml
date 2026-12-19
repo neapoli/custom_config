@@ -1,0 +1,22 @@
+langcode: it
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_procedimento_art35
+    - node.type.servizio
+id: node.servizio.field_procedimento_art35
+field_name: field_procedimento_art35
+entity_type: node
+bundle: servizio
+label: 'Procedimento amministrativo (Amministrazione trasparente)'
+description: 'Spuntare se il servizio è un procedimento amministrativo a istanza di parte: compare nella tabella "Tipologie di procedimento" di Amministrazione trasparente (D.Lgs. 33/2013, art. 35, c. 1).'
+required: false
+translatable: true
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Sì
+  off_label: 'No'
+field_type: boolean

@@ -3,6 +3,8 @@
 namespace Drupal\custom_config_keryx\AmministrazioneTrasparente;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Component\Utility\Unicode;
+use Drupal\Component\Utility\Xss;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
@@ -18,8 +20,17 @@ use Drupal\node\NodeInterface;
  * strumenti di tutela, servizio online, pagamenti, titolare del potere
  * sostitutivo; per i procedimenti a istanza di parte documenti e uffici.
  *
- * Elenco standard dei procedimenti di una scuola, uguale per tutte le scuole
- * (base: tabella dell'IC Marvasi Vizzone, con norme e termini verificati).
+ * Fonti, in quest'ordine:
+ * - i Servizi (contenuto keryx "servizio") segnati come procedimento
+ *   amministrativo (campo field_procedimento_art35): i procedimenti a istanza di
+ *   parte, con la scheda del servizio; ufficio dalla struttura responsabile,
+ *   termine da "Tempi e scadenze", norme, silenzio-assenso e tutela dai campi
+ *   aggiunti da custom_config_keryx (update 10035);
+ * - i procedimenti avviati d'ufficio, che non sono servizi per il pubblico,
+ *   inseriti nelle impostazioni (procedimenti_interni);
+ * - se non c'è nessuno dei due, l'elenco standard dei procedimenti di una scuola,
+ *   uguale per tutte le scuole (base: tabella dell'IC Marvasi Vizzone, con norme
+ *   e termini verificati).
  * Uffici e recapiti si ricavano dalle strutture organizzative scelte nelle
  * impostazioni di keryx (scheda Amministrazione Trasparente). Termine: quello
  * della norma specifica, altrimenti 30 giorni (L. 241/1990, art. 2, c. 2).
@@ -34,6 +45,19 @@ class Procedimenti {
    */
   const OBBLIGO = 9481;
   const OBBLIGO_RECAPITI = 9483;
+
+  /**
+   * Campi del Servizio aggiunti per l'art. 35 (update 10035).
+   */
+  const CAMPO_PROCEDIMENTO = 'field_procedimento_art35';
+  const CAMPO_NORME = 'field_norme_procedimento';
+  const CAMPO_SILENZIO = 'field_silenzio_procedimento';
+  const CAMPO_TUTELA = 'field_tutela_procedimento';
+
+  /**
+   * Gruppo dei procedimenti avviati d'ufficio (impostazioni).
+   */
+  const GRUPPO_INTERNI = 'Procedimenti avviati d\'ufficio';
 
   /**
    * Gruppi di procedimenti e ufficio predefinito (espressione sul titolo).
@@ -184,6 +208,129 @@ class Procedimenti {
   }
 
   /**
+   * Testo semplice, su una riga.
+   */
+  protected static function testo(?string $html): string {
+    return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br />', '</li>'], [' ', ' ', ' ', '; '], (string) $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+  }
+
+  /**
+   * Testo dei paragrafi (Tempi e scadenze), anche annidati.
+   */
+  protected static function testoParagrafi(array $paragrafi): string {
+    $parti = [];
+    foreach ($paragrafi as $p) {
+      foreach ($p->getFields() as $nome => $campo) {
+        if (!str_starts_with($nome, 'field_') || $campo->isEmpty()) {
+          continue;
+        }
+        $tipo = $campo->getFieldDefinition()->getType();
+        if ($tipo === 'entity_reference_revisions') {
+          $parti[] = self::testoParagrafi($campo->referencedEntities());
+        }
+        elseif (in_array($tipo, ['text', 'text_long', 'text_with_summary', 'string', 'string_long'], TRUE)) {
+          $parti[] = self::testo($campo->value);
+        }
+      }
+    }
+    return trim(implode(' ', array_filter($parti)));
+  }
+
+  /**
+   * Servizi pubblicati segnati come procedimento amministrativo.
+   *
+   * @return \Drupal\node\NodeInterface[]
+   */
+  public static function servizi(): array {
+    $campi = \Drupal::service('entity_field.manager')->getFieldStorageDefinitions('node');
+    if (!isset($campi[self::CAMPO_PROCEDIMENTO])) {
+      return [];
+    }
+    $storage = \Drupal::entityTypeManager()->getStorage('node');
+    $ids = $storage->getQuery()->accessCheck(TRUE)->condition('type', 'servizio')->condition('status', 1)->condition(self::CAMPO_PROCEDIMENTO, 1)->sort('title')->execute();
+    return $ids ? $storage->loadMultiple($ids) : [];
+  }
+
+  /**
+   * Procedimenti normalizzati per la tabella e il CSV.
+   *
+   * @return array
+   *   Righe: gruppo, titolo, url (scheda), descrizione, norme_html, norme_testo,
+   *   struttura, termine, silenzio, modalita, online, tutela.
+   */
+  public static function voci(): array {
+    $e = fn($s) => Html::escape((string) $s);
+    $tutte = self::strutture();
+    $voci = [];
+    foreach (self::servizi() as $servizio) {
+      $norme = (string) $servizio->get(self::CAMPO_NORME)->value;
+      $online = '';
+      if (preg_match('~https?://[^\s"<>]+~', (string) $servizio->get('field_servizio_online')->value, $m)) {
+        $online = rtrim($m[0], '.,;)');
+      }
+      $accesso = self::testo($servizio->get('field_come_si_accede')->value);
+      $tipologia = $servizio->get('field_tipologia_servizio')->entity;
+      $voci[] = [
+        'peso' => $tipologia ? (int) $tipologia->getWeight() : 0,
+        'gruppo' => $tipologia?->label() ?? 'Servizi',
+        'titolo' => $servizio->label(),
+        'url' => $servizio->toUrl()->toString(),
+        'descrizione' => (string) $servizio->get('field_abstract')->value,
+        'norme_html' => Xss::filter($norme, ['a', 'br', 'p', 'ul', 'li', 'em', 'strong']),
+        'norme_testo' => self::testo($norme),
+        'struttura' => $servizio->get('field_struttura_responsabile')->entity ?? PerlaPa::dirigenza(),
+        'termine' => self::testoParagrafi($servizio->get('field_timeline')->referencedEntities()),
+        'silenzio' => self::testo($servizio->get(self::CAMPO_SILENZIO)->value),
+        'modalita' => Unicode::truncate($accesso, 300, TRUE, TRUE),
+        'online' => $online,
+        'tutela' => self::testo($servizio->get(self::CAMPO_TUTELA)->value),
+      ];
+    }
+    // Gruppi nell'ordine delle tipologie di servizio, poi per titolo.
+    usort($voci, fn($a, $b) => [$a['peso'], $a['gruppo'], $a['titolo']] <=> [$b['peso'], $b['gruppo'], $b['titolo']]);
+    foreach (\Drupal::config('custom_config_keryx.settings')->get('procedimenti_interni') ?? [] as $p) {
+      if (trim((string) ($p['titolo'] ?? '')) === '') {
+        continue;
+      }
+      $voci[] = [
+        'gruppo' => self::GRUPPO_INTERNI,
+        'titolo' => trim($p['titolo']),
+        'url' => NULL,
+        'descrizione' => trim((string) ($p['descrizione'] ?? '')),
+        'norme_html' => $e(trim((string) ($p['norme'] ?? ''))),
+        'norme_testo' => trim((string) ($p['norme'] ?? '')),
+        'struttura' => $tutte[(int) ($p['struttura'] ?? 0)] ?? PerlaPa::dirigenza(),
+        'termine' => trim((string) ($p['termine'] ?? '')),
+        'silenzio' => '',
+        'modalita' => trim((string) ($p['avvio'] ?? '')),
+        'online' => '',
+        'tutela' => trim((string) ($p['tutela'] ?? '')),
+      ];
+    }
+    if ($voci) {
+      return $voci;
+    }
+    // Elenco standard (nessun servizio segnato e nessun procedimento interno).
+    foreach (self::attivi() as [$gruppo, $titolo, $descrizione, $norme, $termine, $silenzio, $online, $modalita]) {
+      $voci[] = [
+        'gruppo' => self::GRUPPI[$gruppo][0],
+        'titolo' => $titolo,
+        'url' => NULL,
+        'descrizione' => $descrizione,
+        'norme_html' => implode('; ', array_map(fn($x) => $x[1] ? '<a href="' . $e($x[1]) . '">' . $e($x[0]) . '</a>' : $e($x[0]), $norme)),
+        'norme_testo' => implode('; ', array_column($norme, 0)),
+        'struttura' => self::strutturaGruppo($gruppo),
+        'termine' => $termine,
+        'silenzio' => (string) $silenzio,
+        'modalita' => $modalita,
+        'online' => (string) $online,
+        'tutela' => '',
+      ];
+    }
+    return $voci;
+  }
+
+  /**
    * Tabella della pagina 9481 e note comuni.
    */
   public static function build(): array {
@@ -193,20 +340,21 @@ class Procedimenti {
     $ds = self::responsabile($dirigenza);
     $sostituto = self::sostituto(TRUE);
     $righe = '';
-    foreach (self::GRUPPI as $gruppo => [$nomeGruppo]) {
-      $procedimenti = array_filter(self::attivi(), fn($p) => $p[0] === $gruppo);
-      if (!$procedimenti) {
-        continue;
-      }
-      $struttura = self::strutturaGruppo($gruppo);
+    $gruppi = [];
+    foreach (self::voci() as $v) {
+      $gruppi[$v['gruppo']][] = $v;
+    }
+    foreach ($gruppi as $nomeGruppo => $voci) {
       $righe .= '<tr><th scope="rowgroup" colspan="6" class="bg-light">' . $e($nomeGruppo) . '</th></tr>';
-      foreach ($procedimenti as [, $titolo, $descrizione, $norme, $termine, $silenzio, $online, $modalita]) {
-        $n = implode('; ', array_map(fn($x) => $x[1] ? '<a href="' . $e($x[1]) . '">' . $e($x[0]) . '</a>' : $e($x[0]), $norme));
-        $righe .= '<tr><th scope="row"><strong>' . $e($titolo) . '</strong><br><span class="small">' . $e($descrizione) . '</span><br><span class="small">Norme: ' . $n . '</span></th>'
-          . '<td>' . self::recapiti($struttura) . '</td>'
+      foreach ($voci as $v) {
+        $titolo = $v['url'] ? '<a href="' . $e($v['url']) . '">' . $e($v['titolo']) . '</a>' : $e($v['titolo']);
+        $righe .= '<tr><th scope="row"><strong>' . $titolo . '</strong>'
+          . ($v['descrizione'] !== '' ? '<br><span class="small">' . $e($v['descrizione']) . '</span>' : '')
+          . ($v['norme_html'] !== '' ? '<br><span class="small">Norme: ' . $v['norme_html'] . '</span>' : '') . '</th>'
+          . '<td>' . self::recapiti($v['struttura']) . '</td>'
           . '<td>' . ($ds ? $e($ds->label()) . ', ' : '') . 'Dirigente scolastico</td>'
-          . '<td>' . $e($termine) . ($silenzio ? '<br><span class="small">' . $e($silenzio) . '</span>' : '') . '</td>'
-          . '<td>' . $e($modalita) . ($online ? '<br><a href="' . $e($online) . '">Servizio online</a>' : '') . '</td>'
+          . '<td>' . $e($v['termine']) . ($v['silenzio'] !== '' ? '<br><span class="small">' . $e($v['silenzio']) . '</span>' : '') . '</td>'
+          . '<td>' . $e($v['modalita']) . ($v['url'] ? '<br><a href="' . $e($v['url']) . '">Scheda del servizio</a>' : '') . ($v['online'] ? '<br><a href="' . $e($v['online']) . '">Servizio online</a>' : '') . '</td>'
           . '<td>' . $sostituto . '</td></tr>';
       }
     }
@@ -229,7 +377,7 @@ class Procedimenti {
       '#weight' => 100,
     ];
     (new CacheableMetadata())
-      ->addCacheTags(['node_list:struttura_organizzativa', 'node_list:persona', 'node_list:luogo'])
+      ->addCacheTags(['node_list:struttura_organizzativa', 'node_list:persona', 'node_list:luogo', 'node_list:servizio', 'node_list:paragraph'])
       ->addCacheableDependency($config)
       ->applyTo($build);
     return $build;
@@ -292,12 +440,13 @@ class Procedimenti {
   public static function csv(): string {
     $out = fopen('php://temp', 'w+');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Gruppo', 'Procedimento', 'Descrizione', 'Norme', 'Ufficio responsabile dell\'istruttoria', 'E-mail ufficio', 'Responsabile del provvedimento finale', 'Termine', 'Silenzio o effetti del decorso del termine', 'Modalità', 'Servizio online', 'Titolare del potere sostitutivo'], ';');
+    fputcsv($out, ['Gruppo', 'Procedimento', 'Scheda', 'Descrizione', 'Norme', 'Ufficio responsabile dell\'istruttoria', 'E-mail ufficio', 'Responsabile del provvedimento finale', 'Termine', 'Silenzio o effetti del decorso del termine', 'Modalità', 'Servizio online', 'Strumenti di tutela', 'Titolare del potere sostitutivo'], ';');
     $sostituto = self::sostituto(FALSE);
     $ds = self::responsabile(PerlaPa::dirigenza());
-    foreach (self::attivi() as [$gruppo, $titolo, $descrizione, $norme, $termine, $silenzio, $online, $modalita]) {
-      $s = self::strutturaGruppo($gruppo);
-      fputcsv($out, [self::GRUPPI[$gruppo][0], $titolo, $descrizione, implode('; ', array_column($norme, 0)), $s?->label(), $s ? implode(', ', self::email($s)) : '', ($ds ? $ds->label() . ', ' : '') . 'Dirigente scolastico', $termine, $silenzio, $modalita, $online, $sostituto], ';');
+    $base = \Drupal::request()->getSchemeAndHttpHost();
+    foreach (self::voci() as $v) {
+      $s = $v['struttura'];
+      fputcsv($out, [$v['gruppo'], $v['titolo'], $v['url'] ? $base . $v['url'] : '', $v['descrizione'], $v['norme_testo'], $s?->label(), $s ? implode(', ', self::email($s)) : '', ($ds ? $ds->label() . ', ' : '') . 'Dirigente scolastico', $v['termine'], $v['silenzio'], $v['modalita'], $v['online'], $v['tutela'], $sostituto], ';');
     }
     rewind($out);
     return stream_get_contents($out);

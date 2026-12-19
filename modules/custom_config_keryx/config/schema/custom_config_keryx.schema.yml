@@ -95,6 +95,33 @@ custom_config_keryx.settings:
       label: 'Procedimenti dell''elenco standard non svolti dalla scuola'
       sequence:
         type: string
+    procedimenti_interni:
+      type: sequence
+      label: 'Procedimenti avviati d''ufficio (non servizi per il pubblico)'
+      sequence:
+        type: mapping
+        mapping:
+          titolo:
+            type: string
+            label: 'Procedimento'
+          descrizione:
+            type: text
+            label: 'Descrizione'
+          struttura:
+            type: integer
+            label: 'Ufficio responsabile dell''istruttoria (struttura organizzativa)'
+          termine:
+            type: text
+            label: 'Termine di conclusione'
+          avvio:
+            type: text
+            label: 'Avvio e svolgimento'
+          norme:
+            type: text
+            label: 'Riferimenti normativi'
+          tutela:
+            type: text
+            label: 'Strumenti di tutela'
     procedimenti_potere_sostitutivo:
       type: string
       label: 'Titolare del potere sostitutivo per i procedimenti del Dirigente scolastico'

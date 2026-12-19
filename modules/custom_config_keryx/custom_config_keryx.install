@@ -1143,3 +1143,23 @@ function custom_config_keryx_update_10034() {
   $termine->save();
   return (string) t('Bandi di concorso: descrizione con il formato bootstrap_italia_2.');
 }
+
+/**
+ * Servizio: campi per le tipologie di procedimento (D.Lgs. 33/2013, art. 35, c. 1).
+ *
+ * I procedimenti a istanza di parte si gestiscono come Servizi: la tabella di
+ * "Tipologie di procedimento" (obbligo 9481) prende i Servizi con la casella
+ * "Procedimento amministrativo" e ne usa struttura responsabile, Tempi e
+ * scadenze, come si accede e servizio online. I campi aggiunti (config/update:
+ * storage, campi e form del servizio con il riquadro "Amministrazione
+ * trasparente", riapplicato dopo ogni "drush updb") coprono quello che la scheda
+ * di keryx non ha: riferimenti normativi (lett. a), silenzio-assenso e
+ * dichiarazioni sostitutive (lett. g), strumenti di tutela (lett. h). Non sono
+ * mostrati nella scheda del servizio (template di keryx): servono alla pagina di
+ * Amministrazione trasparente e al CSV.
+ */
+function custom_config_keryx_update_10035() {
+  $applicate = _custom_config_apply_configs('update', 'custom_config_keryx');
+  $campi = array_filter($applicate, fn($n) => str_contains($n, 'procedimento'));
+  return (string) t('Servizio, campi per le tipologie di procedimento: @c.', ['@c' => $campi ? implode(', ', $campi) : 'nessuna modifica']);
+}

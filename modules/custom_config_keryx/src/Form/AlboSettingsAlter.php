@@ -383,6 +383,25 @@ class AlboSettingsAlter {
   }
 
   /**
+   * Procedimenti avviati d'ufficio dal modulo: righe con il titolo, testi ripuliti.
+   */
+  protected static function procedimentiInterni(FormStateInterface $form_state): array {
+    $righe = [];
+    foreach ($form_state->getValue('procedimenti_interni') ?? [] as $r) {
+      if (!is_array($r) || trim((string) ($r['titolo'] ?? '')) === '') {
+        continue;
+      }
+      $riga = ['titolo' => trim($r['titolo'])];
+      foreach (['descrizione', 'termine', 'avvio', 'norme', 'tutela'] as $k) {
+        $riga[$k] = trim((string) ($r[$k] ?? ''));
+      }
+      $riga['struttura'] = (int) ($r['struttura'] ?? 0);
+      $righe[] = $riga;
+    }
+    return $righe;
+  }
+
+  /**
    * Riquadro "Attività e procedimenti (art. 35)".
    */
   protected static function procedimenti($config, array $strutture): array {
@@ -390,8 +409,30 @@ class AlboSettingsAlter {
       '#type' => 'details',
       '#open' => FALSE,
       '#title' => t('Attività e procedimenti (art. 35)'),
-      '#description' => t('Tipologie di procedimento (D.Lgs. 33/2013, art. 35, c. 1): la pagina mostra un elenco standard dei procedimenti di una scuola con norme e termini; uffici e recapiti si prendono dalle strutture scelte qui. Recapiti dell\'ufficio per le dichiarazioni sostitutive e l\'acquisizione d\'ufficio (art. 35, c. 3; D.P.R. 445/2000, artt. 43 e 72).'),
+      '#description' => t('Tipologie di procedimento (D.Lgs. 33/2013, art. 35, c. 1). La tabella della pagina si compone da sola: i procedimenti a istanza di parte sono i Servizi con la casella "Procedimento amministrativo (Amministrazione trasparente)" spuntata (ufficio, termini, norme, silenzio-assenso e tutela si scrivono nella scheda del servizio); i procedimenti avviati d\'ufficio, che non sono servizi per il pubblico, si inseriscono qui sotto. Solo se non c\'è nessuno dei due la pagina mostra l\'elenco standard dei procedimenti di una scuola, con gli uffici scelti qui. Recapiti dell\'ufficio per le dichiarazioni sostitutive e l\'acquisizione d\'ufficio (art. 35, c. 3; D.P.R. 445/2000, artt. 43 e 72).'),
     ];
+    $interni = array_values($config->get('procedimenti_interni') ?? []);
+    $riquadro['procedimenti_interni'] = [
+      '#type' => 'details',
+      '#open' => FALSE,
+      '#tree' => TRUE,
+      '#title' => t('Procedimenti avviati d\'ufficio – @n', ['@n' => count($interni)]),
+      '#description' => t('Procedimenti della scuola che non si chiedono con un\'istanza (organi collegiali, valutazione, personale, contabilità…): compaiono in fondo alla tabella, senza scheda di servizio. Per aggiungerne uno compilare il riquadro vuoto in fondo; per toglierlo svuotarne il titolo.'),
+    ];
+    foreach (array_merge($interni, [[]]) as $i => $r) {
+      $riquadro['procedimenti_interni'][$i] = [
+        '#type' => 'details',
+        '#open' => empty($r),
+        '#title' => $r['titolo'] ?? t('Nuovo procedimento'),
+        'titolo' => ['#type' => 'textfield', '#title' => t('Procedimento'), '#default_value' => $r['titolo'] ?? '', '#maxlength' => 255],
+        'descrizione' => ['#type' => 'textarea', '#rows' => 2, '#title' => t('Descrizione'), '#default_value' => $r['descrizione'] ?? ''],
+        'struttura' => ['#type' => 'select', '#title' => t('Ufficio responsabile dell\'istruttoria'), '#options' => $strutture, '#empty_option' => t('- Dirigenza -'), '#default_value' => $r['struttura'] ?? ''],
+        'termine' => ['#type' => 'textarea', '#rows' => 2, '#title' => t('Termine di conclusione'), '#default_value' => $r['termine'] ?? ''],
+        'avvio' => ['#type' => 'textarea', '#rows' => 2, '#title' => t('Avvio e svolgimento'), '#default_value' => $r['avvio'] ?? ''],
+        'norme' => ['#type' => 'textarea', '#rows' => 2, '#title' => t('Riferimenti normativi'), '#default_value' => $r['norme'] ?? ''],
+        'tutela' => ['#type' => 'textarea', '#rows' => 2, '#title' => t('Strumenti di tutela'), '#default_value' => $r['tutela'] ?? ''],
+      ];
+    }
     $riquadro['procedimenti_strutture'] = ['#type' => 'fieldset', '#title' => t('Ufficio responsabile dell\'istruttoria per gruppo di procedimenti'), '#tree' => TRUE];
     $valori = $config->get('procedimenti_strutture') ?? [];
     foreach (Procedimenti::GRUPPI as $gruppo => [$nome]) {
@@ -742,6 +783,7 @@ class AlboSettingsAlter {
       ->set('premi_usr_url', trim((string) $form_state->getValue('premi_usr_url')))
       ->set('procedimenti_strutture', array_map('intval', array_filter($form_state->getValue('procedimenti_strutture') ?? [])))
       ->set('procedimenti_esclusi', array_values(array_filter($form_state->getValue('procedimenti_esclusi') ?? [])))
+      ->set('procedimenti_interni', $form_state->hasValue('procedimenti_interni') ? static::procedimentiInterni($form_state) : (\Drupal::config(static::SETTINGS)->get('procedimenti_interni') ?? []))
       ->set('procedimenti_potere_sostitutivo', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo')))
       ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
       ->set('accesso_civico_potere_sostitutivo', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo')))
