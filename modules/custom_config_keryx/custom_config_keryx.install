@@ -105,7 +105,6 @@ function custom_config_keryx_install() {
   _custom_config_keryx_blocchi_at_tema();
   _custom_config_keryx_tipologie_standard();
   _custom_config_keryx_articolazione();
-  _custom_config_keryx_attestazioni_oiv();
   _custom_config_keryx_incarichi_dirigenziali();
   // Bandi di concorso (art. 19): nessuna tipologia per impostazione predefinita (update 10022).
   \Drupal::configFactory()->getEditable('custom_config_keryx.settings')->set('tipologie_bandi_concorso', [])->save();
@@ -604,56 +603,41 @@ function custom_config_keryx_update_10019() {
 }
 
 /**
- * Attestazioni OIV o struttura analoga (obbligo 9572): di pertinenza, tramite collegamento.
+ * Attestazioni OIV o struttura analoga (obbligo 9572): come keryx.
  *
- * keryx la indica come "non di pertinenza". Ma "le attribuzioni previste
- * dall'articolo 14, comma 4, lettera g), del decreto legislativo 27 ottobre
- * 2009, n. 150, sono svolte, presso le istituzioni scolastiche, dai revisori dei
- * conti" (L. 197/2022, art. 1, c. 562, richiamata dalla delibera ANAC 168/2026):
- * la scuola pubblica ogni anno l'attestazione con la griglia di rilevazione, nella
- * sotto-sezione "Controlli e rilievi sull'amministrazione" (obbligo 9529), a cui
- * questa voce rimanda.
- *
- * Il tema mostra "assolto tramite un collegamento" se la persona responsabile è
- * diversa da "Dirigente scolastico". Si modifica il termine solo se la persona
- * responsabile è ancora vuota.
+ * Su decisione dell'utente (19/12/2026) la voce torna come nella distribuzione
+ * di keryx: "non di pertinenza" (campo "Persona responsabile" vuoto), con la
+ * descrizione (collegamento alla sotto-sezione degli OIV, 9529) e i riferimenti
+ * originali. Si modifica il termine solo se ha ancora il testo dell'update 10020.
  *
  * @return string
  *   L'esito, anche per drush updb.
  */
-function _custom_config_keryx_attestazioni_oiv() {
+function _custom_config_keryx_attestazioni_oiv_keryx() {
   $termine = \Drupal\taxonomy\Entity\Term::load(9572);
   if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione') {
     return (string) t('Attestazioni OIV: termine 9572 non trovato, nessuna modifica.');
   }
-  if (!$termine->get('field_persona_responsabile')->isEmpty()) {
-    return (string) t('Attestazioni OIV: già di pertinenza, nessuna modifica.');
+  if (!str_contains((string) $termine->getDescription(), 'svolta dai revisori dei conti')) {
+    return (string) t('Attestazioni OIV: già come keryx, nessuna modifica.');
   }
-  $termine->setDescription('<p>Nelle istituzioni scolastiche l\'attestazione sull\'assolvimento degli obblighi di pubblicazione, compito dell\'OIV (D.Lgs. 150/2009, art. 14, c. 4, lett. g), è svolta dai revisori dei conti (L. 197/2022, art. 1, c. 562). L\'attestazione e la griglia di rilevazione sono pubblicate ogni anno, nei termini fissati dalla delibera ANAC dell\'anno, nella sotto-sezione «Controlli e rilievi sull\'amministrazione».</p><p><a class="btn btn-primary btn-xs" href="/taxonomy/term/9529">Atti degli Organismi indipendenti di valutazione, nuclei di valutazione o altri organismi con funzioni analoghe</a></p>');
+  $termine->setDescription('Link alla sotto-sezione <a class="btn btn-primary btn-xs" href="/taxonomy/term/9529">Atti degli Organismi indipendenti di valutazione, nuclei di valutazione o altri organismi con funzioni analoghe</a>');
   $termine->setFormat('bootstrap_italia_2');
-  $termine->set('field_persona_responsabile', 'Dirigente scolastico - Collegamento ad altra sezione');
-  $link = $termine->get('field_link')->getValue();
-  $uri = array_column($link, 'uri');
-  $nuovi = [
-    ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2022-12-29;197~art1-com562', 'title' => 'Art. 1, c. 562, l. n. 197/2022'],
-    ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2009-10-27;150~art14', 'title' => 'Art. 14, c. 4, lett. g), d.lgs. n. 150/2009'],
-    ['uri' => 'https://www.anticorruzione.it/-/delibera-n.-168-del-15-aprile-2026', 'title' => 'Delibera ANAC n. 168 del 15 aprile 2026'],
-  ];
-  foreach (array_reverse($nuovi) as $nuovo) {
-    if (!in_array($nuovo['uri'], $uri, TRUE)) {
-      array_unshift($link, $nuovo + ['options' => []]);
-    }
-  }
-  $termine->set('field_link', $link);
+  $termine->set('field_persona_responsabile', NULL);
+  $termine->set('field_link', [
+    ['uri' => 'https://www.anticorruzione.it/-/delibera-n.-213-del-23-aprile-2024', 'title' => 'Delibera ANAC n. 213 del 23 aprile 2024', 'options' => []],
+    ['uri' => 'https://www.anticorruzione.it/-/delibera-n.-203-del-17-maggio-2023', 'title' => 'Delibera ANAC n. 203 del 17 maggio 2023', 'options' => []],
+    ['uri' => 'https://www.anticorruzione.it/-/delibera-numero-201-del-13-aprile-2022', 'title' => 'Delibera ANAC n. 201 del 13 aprile 2022', 'options' => []],
+  ]);
   $termine->save();
-  return (string) t('Attestazioni OIV: ora di pertinenza della scuola, assolto tramite collegamento ai revisori dei conti (L. 197/2022, art. 1, c. 562).');
+  return (string) t('Attestazioni OIV: ripristinata la voce di keryx (non di pertinenza).');
 }
 
 /**
- * Attestazioni OIV o struttura analoga: di pertinenza, tramite collegamento (L. 197/2022).
+ * Attestazioni OIV o struttura analoga: superato dall'update 10032.
  */
 function custom_config_keryx_update_10020() {
-  return _custom_config_keryx_attestazioni_oiv();
+  return (string) t('Attestazioni OIV: nessuna modifica (la voce resta come keryx, update 10032).');
 }
 
 /**
@@ -1116,4 +1100,11 @@ function custom_config_keryx_update_10030() {
  */
 function custom_config_keryx_update_10031() {
   return _custom_config_keryx_programmazione_strategica_keryx();
+}
+
+/**
+ * Attestazioni OIV o struttura analoga (obbligo 9572): torna come keryx.
+ */
+function custom_config_keryx_update_10032() {
+  return _custom_config_keryx_attestazioni_oiv_keryx();
 }
