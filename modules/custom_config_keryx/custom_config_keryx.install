@@ -1080,3 +1080,27 @@ function _custom_config_keryx_obbligo_programmazione_ante_2024() {
 function custom_config_keryx_update_10028() {
   return _custom_config_keryx_obbligo_programmazione_ante_2024();
 }
+
+/**
+ * Bandi di gara e contratti, ante 2024: pubblica le voci "Avvisi e Bandi" (9595)
+ * e "Commissione giudicatrice" (9597).
+ *
+ * Keryx le installa non pubblicate, ma per le procedure avviate fino al 2023 vi
+ * sono collegati bandi, avvisi, aggiudicazioni e nomine delle commissioni
+ * (delibera ANAC 1310/2016, all. 1, righe 189 e 195; D.Lgs. 50/2016, art. 29, c.
+ * 1): senza la voce pubblicata i documenti non si raggiungono dal menu di
+ * Amministrazione trasparente. Le altre voci ante 2024 non pubblicate restano
+ * come sono finché non hanno documenti.
+ */
+function custom_config_keryx_update_10029() {
+  $fatti = [];
+  foreach ([9595, 9597] as $tid) {
+    $term = \Drupal\taxonomy\Entity\Term::load($tid);
+    if ($term && $term->bundle() === 'obblighi_di_pubblicazione' && !$term->isPublished()) {
+      $term->setPublished();
+      $term->save();
+      $fatti[] = $tid . ' ' . $term->label();
+    }
+  }
+  return $fatti ? 'Voci pubblicate: ' . implode('; ', $fatti) : 'Nessuna voce da pubblicare.';
+}
