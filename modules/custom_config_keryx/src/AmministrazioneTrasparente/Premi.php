@@ -18,9 +18,9 @@ use Drupal\Core\Url;
  *
  * Nella scuola: Fondo dell'istituzione scolastica e altri compensi del MOF
  * (Miglioramento dell'offerta formativa), al lordo dipendente. I dati per
- * anno scolastico (risorse previste, distribuite a docenti e ATA) sono inseriti
- * nelle impostazioni di keryx (scheda Amministrazione Trasparente) leggendo i
- * prospetti della scuola; i documenti (determinazione del MOF, prospetti) sono
+ * anno scolastico (risorse previste, distribuite a docenti e ATA) sono nelle
+ * impostazioni di keryx: li compila PremiPdf leggendo i PDF al salvataggio dei
+ * documenti, e si correggono a mano; i documenti (determinazione del MOF, prospetti) sono
  * documenti con obbligo 9471. I criteri sono nel contratto integrativo
  * (obbligo 9464): per non duplicare si rimanda a quella pagina (art. 9, c. 1).
  * I premi dei dirigenti scolastici sono pubblicati dall'Ufficio scolastico

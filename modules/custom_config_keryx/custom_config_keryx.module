@@ -284,6 +284,8 @@ function _custom_config_keryx_next_registro(string $anno): string {
 function custom_config_keryx_node_insert(NodeInterface $node) {
   _custom_config_keryx_release_registro_lock($node);
   _custom_config_keryx_pubblica_obbligo_programmazione($node);
+  // Premi (art. 20, c. 1): lettura automatica degli importi dai PDF.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\PremiPdf::alSalvataggio($node);
 }
 
 /**
@@ -292,6 +294,8 @@ function custom_config_keryx_node_insert(NodeInterface $node) {
 function custom_config_keryx_node_update(NodeInterface $node) {
   _custom_config_keryx_release_registro_lock($node);
   _custom_config_keryx_pubblica_obbligo_programmazione($node);
+  // Premi (art. 20, c. 1): lettura automatica degli importi dai PDF.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\PremiPdf::alSalvataggio($node);
 }
 
 /**
