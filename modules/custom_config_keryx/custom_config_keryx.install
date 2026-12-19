@@ -841,10 +841,10 @@ function custom_config_keryx_update_10023() {
  * Allegato 1 alla delibera ANAC 264/2023 (mod. 601/2023):
  * - 9576 "Documenti sul sistema di qualificazione" (D.Lgs. 36/2023, art. 168): il
  *   sistema di qualificazione degli operatori economici è proprio dei settori
- *   speciali (art. 141, c. 4, lett. a) ed è facoltativo;
- * - 9574 "Acquisizione interesse realizzazione opere incompiute" (allegato I.5,
- *   art. 4, c. 3): riguarda le opere pubbliche incompiute delle amministrazioni che
- *   realizzano lavori; gli edifici scolastici sono degli enti locali.
+ *   speciali (art. 141, c. 4, lett. a) ed è facoltativo.
+ *
+ * 9574 "Acquisizione interesse realizzazione opere incompiute" non è più qui: resta come
+ * keryx, "soggetta" (update 10037).
  *
  * @return string
  *   L'esito, anche per drush updb.
@@ -852,7 +852,6 @@ function custom_config_keryx_update_10023() {
 function _custom_config_keryx_gare_non_pertinenti() {
   $voci = [
     9576 => '<p>Atti recanti norme e criteri oggettivi per il funzionamento del sistema di qualificazione degli operatori economici, il suo aggiornamento periodico e la durata, e i criteri per l\'iscrizione (D.Lgs. 36/2023, art. 168).</p><p>Il sistema di qualificazione è previsto per i settori speciali (D.Lgs. 36/2023, art. 141, c. 4, lett. a) ed è facoltativo: l\'Istituto non opera nei settori speciali e non ha istituito un sistema di qualificazione.</p>',
-    9574 => '<p>Avviso per acquisire le manifestazioni di interesse degli operatori economici al completamento e alla gestione di opere pubbliche incompiute (D.Lgs. 36/2023, allegato I.5, art. 4, c. 3).</p><p>L\'Istituto non realizza lavori pubblici e non è titolare di opere incompiute: gli edifici scolastici appartengono agli enti locali, che ne curano i lavori.</p>',
   ];
   $fatte = [];
   foreach ($voci as $tid => $descrizione) {
@@ -1176,4 +1175,28 @@ function custom_config_keryx_update_10036() {
   $applicate = _custom_config_apply_configs('update', 'custom_config_keryx');
   $campi = array_filter($applicate, fn($n) => str_contains($n, 'affidatario') || str_contains($n, 'regime_importo'));
   return (string) t('Documento, campi Affidatario e Regime dell\'importo: @c.', ['@c' => $campi ? implode(', ', $campi) : 'nessuna modifica']);
+}
+
+/**
+ * Acquisizione interesse realizzazione opere incompiute (obbligo 9574): torna come keryx.
+ *
+ * L'avviso del D.Lgs. 36/2023, allegato I.5, art. 4, c. 3, è dovuto solo da chi ha opere
+ * pubbliche incompiute di propria competenza: è un obbligo condizionato, che nessuna fonte
+ * ANAC esclude per le scuole (delibera 264/2023 mod. 601/2023, all. 1, riga 6). La voce
+ * resta "soggetta", come in keryx; la scuola vi pubblica la propria dichiarazione.
+ * Si ripristina solo se ha ancora la descrizione dell'update 10024.
+ */
+function custom_config_keryx_update_10037() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9574);
+  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || !str_contains((string) $termine->getDescription(), 'gli edifici scolastici appartengono agli enti locali')) {
+    return (string) t('Opere incompiute: già come keryx o modificata, nessuna modifica.');
+  }
+  $termine->setDescription("Avviso finalizzato ad acquisire le manifestazioni di interesse degli operatori economici in ordine ai lavori di possibile completamento di opere incompiute nonché alla gestione delle stesse<br><br>NB: Ove l'avviso è pubblicato nella apposita sezione del portale web del Ministero delle infrastrutture e dei trasporti, la pubblicazione in AT è assicurata mediante link al portale MIT");
+  $termine->setFormat('bootstrap_italia_2');
+  $termine->set('field_persona_responsabile', 'Dirigente scolastico');
+  $termine->set('field_link', [
+    ['uri' => 'https://www.normattiva.it/eli/stato/DECRETO_LEGISLATIVO/2023/03/31/36/CONSOLIDATED', 'title' => 'ALLEGATO I.5 al d.lgs. 36/2023 - Elementi per la programmazione dei lavori e dei servizi. Schemi tipo (art. 4, co. 3)', 'options' => []],
+  ]);
+  $termine->save();
+  return (string) t('Opere incompiute: ripristinata la voce di keryx (soggetta).');
 }
