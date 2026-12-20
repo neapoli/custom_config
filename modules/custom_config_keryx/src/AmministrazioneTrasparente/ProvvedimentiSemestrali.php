@@ -174,7 +174,7 @@ final class ProvvedimentiSemestrali {
       $v[10] = $r['annullato'];
       $dati[] = array_combine($chiavi, $v);
     }
-    return json_encode([
+    return Json::encode([
       'titolo' => 'Provvedimenti dei dirigenti amministrativi (D.Lgs. 33/2013, art. 23, c. 1, lett. b)',
       'aggiornamento' => date('c'),
       'provvedimenti' => $dati,

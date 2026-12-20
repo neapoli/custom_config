@@ -33,7 +33,7 @@ class DatiStrutturatiController extends ControllerBase {
       ]);
     }
     elseif ($formato === 'json-anac') {
-      $json = json_encode(Articolazione::json($dati), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+      $json = \Drupal\custom_config_keryx\AmministrazioneTrasparente\Json::encode(Articolazione::json($dati), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
       $response = new CacheableResponse($json, 200, [
         'Content-Type' => 'application/json; charset=UTF-8',
         'Content-Disposition' => 'inline; filename="articolazione-uffici-art13.json"',
@@ -81,7 +81,7 @@ class DatiStrutturatiController extends ControllerBase {
       ]);
     }
     elseif ($formato === 'json') {
-      $response = new CacheableResponse(json_encode(Premi::esporta(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
+      $response = new CacheableResponse(\Drupal\custom_config_keryx\AmministrazioneTrasparente\Json::encode(Premi::esporta(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
         'Content-Type' => 'application/json; charset=UTF-8',
         'Content-Disposition' => 'inline; filename="premi-art20.json"',
       ]);
@@ -153,7 +153,7 @@ class DatiStrutturatiController extends ControllerBase {
       ]);
     }
     else {
-      $response = new CacheableResponse(json_encode($righe, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION), 200, [
+      $response = new CacheableResponse(\Drupal\custom_config_keryx\AmministrazioneTrasparente\Json::encode($righe, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION), 200, [
         'Content-Type' => 'application/json; charset=UTF-8',
         'Content-Disposition' => 'inline; filename="' . $nome . '.json"',
       ]);
