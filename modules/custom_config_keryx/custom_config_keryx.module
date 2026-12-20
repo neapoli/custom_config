@@ -721,6 +721,11 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     // registro_richieste_di_accesso).
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\RegistroAccessi::OBBLIGO) {
       $variables['header']['custom_config_keryx_accessi'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\RegistroAccessi::build();
+      // Ogni richiesta è già nella tabella, con il collegamento al documento: niente elenco
+      // dei documenti di keryx, né paginatore o messaggio di lista vuota.
+      $variables['rows'] = [];
+      $variables['pager'] = [];
+      $senzaMessaggio[(int) $termine->id()] = TRUE;
     }
     // Obbligo 9527 "Patrimonio immobiliare" (art. 30): immobili detenuti (edifici dei plessi)
     // al posto del messaggio di keryx "L'istituto non possiede e/o detiene immobili".

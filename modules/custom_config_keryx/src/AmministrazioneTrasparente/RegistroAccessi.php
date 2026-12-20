@@ -3,7 +3,6 @@
 namespace Drupal\custom_config_keryx\AmministrazioneTrasparente;
 
 use Drupal\Component\Utility\Html;
-use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
 
@@ -140,11 +139,18 @@ class RegistroAccessi {
   }
 
   /**
-   * Tabella del registro, nella pagina dell'obbligo.
+   * Righe per pagina in ogni anno.
+   */
+  const PER_PAGINA = 20;
+
+  /**
+   * Tabella del registro, nella pagina dell'obbligo: un riquadro richiudibile per anno
+   * della richiesta (aperto il più recente o quello di cui si sfogliano le pagine), con un
+   * paginatore di PER_PAGINA righe e il collegamento a ogni documento. L'elenco dei
+   * documenti di keryx non si mostra (custom_config_keryx_preprocess_views_view).
    */
   public static function build(): array {
     $e = fn($s) => Html::escape((string) $s);
-    $righe = self::righe();
     $html = '<p>Registro delle richieste di accesso documentale, civico e civico generalizzato, con oggetto, data della richiesta, esito e data della decisione (delibera ANAC n. 1309/2016, § 9), aggiornato automaticamente dalle richieste pubblicate. I dati personali non sono riportati.</p>';
     $formati = ['csv' => 'CSV', 'json' => 'JSON'];
     if (class_exists('\PhpOffice\PhpSpreadsheet\Spreadsheet')) {
@@ -152,29 +158,66 @@ class RegistroAccessi {
     }
     $collegamenti = '';
     foreach ($formati as $formato => $etichetta) {
-      $collegamenti .= '<a class="btn btn-outline-primary btn-sm me-2 mb-2" href="' . $e(Url::fromRoute('custom_config_keryx.dati_accessi', ['formato' => $formato])->toString()) . '" download>Scarica il registro (' . $etichetta . ')</a>';
+      $collegamenti .= '<a class="btn btn-outline-primary btn-sm me-2 mb-2" href="' . $e(Url::fromRoute('custom_config_keryx.dati_accessi', ['formato' => $formato])->toString()) . '" download>Scarica il registro completo (' . $etichetta . ')</a>';
     }
     $html .= '<p class="mb-3">' . $collegamenti . '</p>';
-    if (!$righe) {
+    $gruppi = [];
+    foreach (self::righe() as $r) {
+      $gruppi[substr($r['data_richiesta'], -4)][] = $r;
+    }
+    if (!$gruppi) {
       $html .= '<p><em>Nessuna richiesta di accesso registrata.</em></p>';
     }
     else {
-      $html .= '<div class="table-responsive"><table class="table table-sm"><thead><tr>';
-      foreach (['Data della richiesta', 'Protocollo', 'Tipologia', 'Oggetto', 'Esito', 'Data della decisione', 'Giorni', 'Motivazione'] as $th) {
-        $html .= '<th scope="col">' . $th . '</th>';
+      $pagine = (array) \Drupal::request()->query->all('pagina');
+      $aperto = array_key_first($gruppi);
+      foreach (array_keys($gruppi) as $anno) {
+        if (isset($pagine[$anno])) {
+          $aperto = $anno;
+        }
       }
-      $html .= '</tr></thead><tbody>';
-      foreach ($righe as $r) {
-        $html .= '<tr><td>' . $e($r['data_richiesta']) . '</td><td>' . $e($r['protocollo']) . '</td><td>' . $e($r['tipologia']) . '</td><td><a href="' . $e($r['url']) . '">' . $e($r['oggetto'] ?: $r['titolo']) . '</a></td><td>' . $e($r['esito']) . '</td><td>' . $e($r['data_decisione']) . '</td><td>' . $e($r['giorni']) . '</td><td>' . $e($r['motivazione']) . '</td></tr>';
+      $html .= '<div class="accordion mt-3" id="accessi-anni">';
+      foreach ($gruppi as $anno => $voci) {
+        $id = 'accessi-' . $anno;
+        $apri = $anno === $aperto;
+        $totale = count($voci);
+        $numeroPagine = max(1, (int) ceil($totale / self::PER_PAGINA));
+        $pagina = min($numeroPagine, max(1, (int) ($pagine[$anno] ?? 1)));
+        $voci = array_slice($voci, ($pagina - 1) * self::PER_PAGINA, self::PER_PAGINA);
+        $html .= '<div class="accordion-item"><h3 class="accordion-header" id="' . $id . '-titolo">'
+          . '<button class="accordion-button' . ($apri ? '' : ' collapsed') . '" type="button" data-bs-toggle="collapse" data-bs-target="#' . $id . '" aria-expanded="' . ($apri ? 'true' : 'false') . '" aria-controls="' . $id . '">'
+          . 'Anno ' . $anno . ' – ' . $totale . ($totale === 1 ? ' richiesta' : ' richieste') . '</button></h3>'
+          . '<div id="' . $id . '" class="accordion-collapse collapse' . ($apri ? ' show' : '') . '" role="region" aria-labelledby="' . $id . '-titolo"><div class="accordion-body">'
+          . '<div class="table-responsive"><table class="table table-sm table-striped"><caption class="visually-hidden">Richieste di accesso dell\'anno ' . $anno . '</caption><thead><tr>';
+        foreach (['Data della richiesta', 'Protocollo', 'Tipologia', 'Oggetto', 'Esito', 'Data della decisione', 'Giorni', 'Motivazione', 'Documento'] as $th) {
+          $html .= '<th scope="col">' . $th . '</th>';
+        }
+        $html .= '</tr></thead><tbody>';
+        foreach ($voci as $r) {
+          $html .= '<tr><td>' . $e($r['data_richiesta']) . '</td><td>' . $e($r['protocollo']) . '</td><td>' . $e($r['tipologia']) . '</td><td>' . $e($r['oggetto'] ?: $r['titolo']) . '</td><td>' . $e($r['esito']) . '</td><td>' . $e($r['data_decisione']) . '</td><td>' . $e($r['giorni']) . '</td><td>' . $e($r['motivazione']) . '</td>'
+            . '<td class="text-nowrap"><a href="' . $e($r['url']) . '">Vai al documento<span class="visually-hidden"> della richiesta prot. ' . $e($r['protocollo']) . ' del ' . $e($r['data_richiesta']) . '</span></a></td></tr>';
+        }
+        $html .= '</tbody></table></div>';
+        if ($numeroPagine > 1) {
+          $html .= '<nav class="pagination-wrapper justify-content-center" aria-label="Pagine dell\'anno ' . $anno . '"><ul class="pagination">';
+          for ($n = 1; $n <= $numeroPagine; $n++) {
+            $url = Url::fromRoute('<current>', [], ['query' => ['pagina' => [$anno => $n]], 'fragment' => $id . '-titolo'])->toString();
+            $html .= '<li class="page-item' . ($n === $pagina ? ' active' : '') . '"><a class="page-link" href="' . $e($url) . '"' . ($n === $pagina ? ' aria-current="page"' : '') . '>' . $n . '</a></li>';
+          }
+          $html .= '</ul></nav>';
+        }
+        $html .= '</div></div></div>';
       }
-      $html .= '</tbody></table></div>';
+      $html .= '</div>';
     }
-    $build = [
+    return [
       '#markup' => Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-accessi"><div class="container"><div class="row variable-gutters"><div class="col-12">' . $html . '</div></div></div></section>'),
       '#weight' => 100,
+      '#cache' => [
+        'tags' => ['node_list:documento'],
+        'contexts' => ['url.query_args:pagina', 'user.permissions'],
+      ],
     ];
-    (new CacheableMetadata())->addCacheTags(['node_list:documento'])->addCacheContexts(['user.permissions'])->applyTo($build);
-    return $build;
   }
 
 }
