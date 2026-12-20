@@ -1017,6 +1017,9 @@ function custom_config_keryx_cron() {
   _custom_config_keryx_cron_perlapa();
   // Mancata redazione della programmazione (obbligo 9575): comunicazioni annuali.
   \Drupal\custom_config_keryx\AmministrazioneTrasparente\MancataProgrammazione::cron();
+  // Obblighi precedenti il 31/12/2023: voci accese o spente secondo i documenti
+  // pubblicati (i documenti scaduti in questo passaggio contano dal successivo).
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\ObblighiAnte2024::allinea();
   $now = new DrupalDateTime('now', DateTimeItemInterface::STORAGE_TIMEZONE);
   $storage = \Drupal::entityTypeManager()->getStorage('node');
 
