@@ -35,8 +35,8 @@ class GuidaController extends ControllerBase {
     }
 
     $impostazioni = Url::fromRoute('keryx.settings');
-    // Manuale per la segreteria in PDF (docs/manuale-segreteria.pdf del modulo).
-    $manuale = base_path() . \Drupal::service('extension.list.module')->getPath('custom_config_keryx') . '/docs/manuale-segreteria.pdf';
+    // Manuale per la segreteria in PDF (docs/manuale-at-e-albo-segreteria.pdf del modulo).
+    $manuale = base_path() . \Drupal::service('extension.list.module')->getPath('custom_config_keryx') . '/docs/manuale-at-e-albo-segreteria.pdf';
     return [
       '#theme' => 'custom_config_keryx_guida',
       '#durata_ordinaria' => _custom_config_keryx_durata_ordinaria(),
