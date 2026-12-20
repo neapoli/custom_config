@@ -288,6 +288,8 @@ function custom_config_keryx_node_insert(NodeInterface $node) {
   _custom_config_keryx_pubblica_obbligo_programmazione($node);
   // Premi (art. 20, c. 1): lettura automatica degli importi dai PDF.
   \Drupal\custom_config_keryx\AmministrazioneTrasparente\PremiPdf::alSalvataggio($node);
+  // Bilanci (art. 29, c. 1-bis): entrate e spese lette dal Modello A o H.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\BilanciPdf::alSalvataggio($node);
 }
 
 /**
@@ -298,6 +300,8 @@ function custom_config_keryx_node_update(NodeInterface $node) {
   _custom_config_keryx_pubblica_obbligo_programmazione($node);
   // Premi (art. 20, c. 1): lettura automatica degli importi dai PDF.
   \Drupal\custom_config_keryx\AmministrazioneTrasparente\PremiPdf::alSalvataggio($node);
+  // Bilanci (art. 29, c. 1-bis): entrate e spese lette dal Modello A o H.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\BilanciPdf::alSalvataggio($node);
 }
 
 /**
