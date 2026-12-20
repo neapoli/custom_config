@@ -4,6 +4,7 @@ namespace Drupal\custom_config_keryx\AmministrazioneTrasparente;
 
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
 
 /**
@@ -91,9 +92,8 @@ final class OrganiRevisione {
       $html .= '</tbody></table></div>';
     }
     $build = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['custom-config-keryx-art31', 'mb-4']],
-      'elenchi' => ['#markup' => $html],
+      '#markup' => Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-art31"><div class="container"><div class="row variable-gutters"><div class="col-12">' . $html . '</div></div></div></section>'),
+      '#weight' => 100,
     ];
     (new CacheableMetadata())->addCacheTags(['node_list:documento'])->addCacheContexts(['user.permissions'])->applyTo($build);
     return $build;
