@@ -179,10 +179,12 @@ const CUSTOM_CONFIG_KERYX_SEZIONE_ANTE_2024 = 9123;
 /**
  * Obblighi della sezione ante 2024 in cui si pubblicano documenti.
  *
- * 9589 singole procedure (L. 190/2012 art. 1 c. 32), 9590 tabelle riassuntive,
- * 9594 delibera a contrarre, 9598 contratti, 9606 progetti di investimento.
+ * 9590 tabelle riassuntive (L. 190/2012 art. 1 c. 32), 9594 delibera a
+ * contrarre, 9598 contratti, 9606 progetti di investimento. 9589 (singole
+ * procedure in formato tabellare) non c'è più: è vuota, i dati per procedura
+ * sono nei dataset XML di 9590 (update 10040).
  */
-const CUSTOM_CONFIG_KERYX_OBBLIGHI_ANTE_2024 = [9589, 9590, 9594, 9598, 9606];
+const CUSTOM_CONFIG_KERYX_OBBLIGHI_ANTE_2024 = [9590, 9594, 9598, 9606];
 
 /**
  * Pubblica la sezione "Obblighi precedenti il 31/12/2023" di Bandi di gara.
@@ -1233,4 +1235,30 @@ function custom_config_keryx_update_10039() {
   ]);
   $termine->save();
   return (string) t('Sistema di qualificazione: ripristinata la voce di keryx (soggetta).');
+}
+
+/**
+ * Rimette non pubblicata la voce ante 2024 9589, se non ha documenti.
+ *
+ * "Informazioni sulle singole procedure in formato tabellare" (delibera ANAC
+ * 1310/2016, all. 1; L. 190/2012, art. 1, c. 32) era stata pubblicata perché
+ * vi erano collegate le determine negoziali 2019-2023, poi spostate in 9594
+ * "Delibera a contrarre". Vuota, mostrava "Nessun dato da pubblicare": i dati
+ * per procedura in formato tabellare sono i dataset XML della voce 9590.
+ */
+function custom_config_keryx_update_10040() {
+  $term = \Drupal\taxonomy\Entity\Term::load(9589);
+  if (!$term || $term->bundle() !== 'obblighi_di_pubblicazione' || !$term->isPublished()) {
+    return 'Voce 9589 già non pubblicata (o assente).';
+  }
+  $documenti = \Drupal::entityQuery('node')
+    ->accessCheck(FALSE)
+    ->condition('field_obbligo_di_pubblicazione', 9589)
+    ->count()
+    ->execute();
+  if ($documenti) {
+    return 'Voce 9589 lasciata pubblicata: ha ' . $documenti . ' documenti collegati.';
+  }
+  $term->setUnpublished()->save();
+  return 'Voce 9589 rimessa non pubblicata.';
 }
