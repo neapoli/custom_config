@@ -469,7 +469,7 @@ function _custom_config_keryx_articolazione() {
   if ($config->get('premi_usr_url') === NULL) {
     $config->set('premi_usr_url', '');
   }
-  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'accesso_civico_potere_sostitutivo' => '', 'accesso_civico_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => [], 'pcc_dati' => []] as $chiave => $vuoto) {
+  foreach (['procedimenti_strutture' => [], 'procedimenti_esclusi' => [], 'procedimenti_potere_sostitutivo' => '', 'procedimenti_potere_sostitutivo_url' => '', 'accesso_civico_potere_sostitutivo' => '', 'accesso_civico_potere_sostitutivo_url' => '', 'dichiarazioni_strutture' => [], 'annualita_nessun_atto' => [], 'bilanci_dati' => []] as $chiave => $vuoto) {
     if ($config->get($chiave) === NULL) {
       $config->set($chiave, $vuoto);
     }
@@ -560,6 +560,8 @@ function custom_config_keryx_update_10017() {
 
 /**
  * Tempi di pagamento e debito scaduto dai dati RGS della PCC (art. 33): chiave pcc_dati.
+ *
+ * Confronto tolto il 20/12/2026 (update 10042): l'update ora riallinea solo le chiavi rimaste.
  */
 function custom_config_keryx_update_10018() {
   _custom_config_keryx_articolazione();
@@ -1308,4 +1310,20 @@ function _custom_config_keryx_oiv_revisori() {
  */
 function custom_config_keryx_update_10041() {
   return _custom_config_keryx_oiv_revisori();
+}
+
+/**
+ * Pagamenti (art. 33): tolto il confronto con i dati RGS della Piattaforma dei crediti commerciali.
+ *
+ * Su decisione dell'utente (20/12/2026): non era un obbligo né un automatismo di PASW, i dati
+ * si caricavano solo a mano e le cifre RGS possono differire dai prospetti dell'Istituto.
+ * Si toglie la chiave pcc_dati dalle impostazioni.
+ */
+function custom_config_keryx_update_10042() {
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  if ($config->get('pcc_dati') === NULL) {
+    return (string) t('Pagamenti: chiave pcc_dati già assente.');
+  }
+  $config->clear('pcc_dati')->save();
+  return (string) t('Pagamenti: tolto il confronto con i dati RGS (chiave pcc_dati).');
 }
