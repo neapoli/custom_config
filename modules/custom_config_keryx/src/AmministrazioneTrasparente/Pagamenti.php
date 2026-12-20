@@ -11,13 +11,14 @@ use Drupal\keryx\Helper\Helper;
  *
  * Art. 36: le amministrazioni pubblicano e specificano nelle richieste di pagamento i dati
  * dell'art. 5 del D.Lgs. 82/2005 (CAD): i pagamenti si eseguono tramite la piattaforma
- * pagoPA. Per le scuole i pagamenti dell'utenza passano da Pago in Rete del Ministero, unico
- * canale dal 1° luglio 2020 (D.Lgs. 217/2017, art. 65, c. 2, come modificato dal D.L.
- * 162/2019). Con pagoPA obbligatorio non si pubblica l'IBAN.
+ * pagoPA. Per le scuole i pagamenti dell'utenza passano da Pago in Rete del Ministero (l'Istituto
+ * vi aderisce dal 1° luglio 2020); l'obbligo di integrare i sistemi di incasso con pagoPA decorre
+ * dal 28/02/2021 (D.Lgs. 217/2017, art. 65, c. 2, come modificato dal D.L. 76/2020). Con pagoPA
+ * obbligatorio non si pubblica l'IBAN.
  *
  * Si aggiungono i dati per la fatturazione elettronica (D.M. 55/2013), dalla sede legale
  * dei luoghi di keryx: denominazione, indirizzo, codici fiscale, meccanografico, IPA e
- * univoco ufficio, PEC.
+ * univoco ufficio, e-mail (PEO) e PEC.
  */
 class Pagamenti {
 
@@ -33,6 +34,7 @@ class Pagamenti {
     'https://www.istruzione.it/pagoinrete/' => 'Pago in Rete',
     'https://www.istruzione.it/pagoinrete/accedere.html' => 'Come accedere',
     'https://www.istruzione.it/pagoinrete/come.html' => 'Come pagare',
+    'https://www.istruzione.it/pagoinrete/istituti.html' => 'Prestatori del servizio',
     'https://www.istruzione.it/pagoinrete/assistenza.html' => 'Assistenza',
   ];
 
@@ -67,8 +69,11 @@ class Pagamenti {
       'Codice IPA' => $codici['codice_ipa'] ?? '',
       'Codice univoco ufficio per la fatturazione elettronica' => $codici['codice_cuf'] ?? '',
     ];
+    if ($sede && $sede->hasField('field_email') && !$sede->get('field_email')->isEmpty()) {
+      $dati['E-mail (PEO)'] = mb_strtolower(trim((string) $sede->get('field_email')->value));
+    }
     if ($sede && $sede->hasField('field_pec') && !$sede->get('field_pec')->isEmpty()) {
-      $dati['PEC'] = $sede->get('field_pec')->value;
+      $dati['PEC'] = mb_strtolower(trim((string) $sede->get('field_pec')->value));
     }
     return array_filter(array_map('trim', $dati), 'strlen');
   }
@@ -88,7 +93,7 @@ class Pagamenti {
     }
     $html = '<div class="p-5 border w-75">'
       . '<h2 class="h5">Pagamenti a favore dell\'Istituto</h2>'
-      . '<p>Dal 1° luglio 2020 l\'Istituto accetta i pagamenti dovuti dalle famiglie e dagli altri utenti solo tramite la piattaforma pagoPA, con il servizio Pago in Rete del Ministero dell\'istruzione e del merito: per questo non si pubblica un IBAN per i versamenti (D.Lgs. 33/2013, art. 36; D.Lgs. 82/2005, art. 5; D.Lgs. 217/2017, art. 65, c. 2, come modificato dal D.L. 162/2019).</p>'
+      . '<p>Dal 1° luglio 2020 l\'Istituto accetta i pagamenti dovuti dalle famiglie e dagli altri utenti solo tramite la piattaforma pagoPA, con il servizio Pago in Rete del Ministero dell\'istruzione e del merito: per questo non si pubblica un IBAN per i versamenti (D.Lgs. 33/2013, art. 36; D.Lgs. 82/2005, art. 5, c. 1; D.Lgs. 217/2017, art. 65, c. 2, come modificato dal D.L. 76/2020).</p>'
       . '<p class="mb-4">' . $pulsanti . '</p>'
       . '<h2 class="h5">Dati per la fatturazione elettronica</h2>'
       . '<p>Dati da indicare nelle fatture elettroniche intestate all\'Istituto (D.M. 55/2013).</p>'
