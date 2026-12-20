@@ -126,6 +126,27 @@ class DatiStrutturatiController extends ControllerBase {
     return $response;
   }
 
+  /**
+   * Relazioni degli organi di revisione (art. 31, schema ANAC) in CSV o JSON.
+   */
+  public function art31(string $formato): CacheableResponse {
+    $classe = \Drupal\custom_config_keryx\AmministrazioneTrasparente\OrganiRevisione::class;
+    if ($formato === 'json') {
+      $response = new CacheableResponse(\Drupal\custom_config_keryx\AmministrazioneTrasparente\Json::encode($classe::esporta(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
+        'Content-Type' => 'application/json; charset=UTF-8',
+        'Content-Disposition' => 'inline; filename="organi-di-revisione-art31.json"',
+      ]);
+    }
+    else {
+      $response = new CacheableResponse($classe::csv(), 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="organi-di-revisione-art31.csv"',
+      ]);
+    }
+    $response->getCacheableMetadata()->addCacheTags(['node_list:documento']);
+    return $response;
+  }
+
   public function procedimenti(): CacheableResponse {
     $response = new CacheableResponse(Procedimenti::csv(), 200, [
       'Content-Type' => 'text/csv; charset=UTF-8',

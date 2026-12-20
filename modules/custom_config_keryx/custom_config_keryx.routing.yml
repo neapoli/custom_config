@@ -100,3 +100,12 @@ custom_config_keryx.dati_art23:
   requirements:
     _permission: 'access content'
     formato: 'csv|xlsx|json'
+
+# Amministrazione Trasparente: relazioni degli organi di revisione (art. 31, schema ANAC), CSV e JSON.
+custom_config_keryx.dati_art31:
+  path: '/at-dati-strutturati/art31/{formato}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::art31'
+  requirements:
+    _permission: 'access content'
+    formato: 'csv|json'

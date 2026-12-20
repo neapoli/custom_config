@@ -724,6 +724,11 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
           ->applyTo($variables);
       }
     }
+    // Obbligo 9530 "Relazioni degli organi di revisione" (art. 31): i due elenchi dello schema
+    // ANAC (delibera 495/2024, all. 3, mod. 481/2025), previsione e consuntivo, dai verbali.
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\OrganiRevisione::OBBLIGO) {
+      $variables['header']['custom_config_keryx_art31'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\OrganiRevisione::build();
+    }
     // Obbligo 9527 "Patrimonio immobiliare" (art. 30): immobili detenuti (edifici dei plessi)
     // al posto del messaggio di keryx "L'istituto non possiede e/o detiene immobili".
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::OBBLIGO) {
