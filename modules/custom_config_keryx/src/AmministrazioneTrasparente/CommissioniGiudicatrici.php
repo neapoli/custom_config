@@ -3,6 +3,7 @@
 namespace Drupal\custom_config_keryx\AmministrazioneTrasparente;
 
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Render\Markup;
 
 /**
  * Bandi di gara e contratti > Commissioni giudicatrici (obbligo 9581): dichiarazioni annuali.
@@ -59,10 +60,9 @@ class CommissioniGiudicatrici {
       ->addCacheTags(['node_list:documento'])
       ->setCacheMaxAge(max(60, $prossimo->getTimestamp() - $oggi->getTimestamp()));
 
+    // Stesso contenitore con i margini della pagina degli altri elenchi di AT.
     $build = $voci ? [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['custom-config-keryx-commissioni', 'mb-4']],
-      'lista' => ['#markup' => '<ul class="list-unstyled">' . implode('', $voci) . '</ul>'],
+      '#markup' => Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-commissioni"><div class="container"><div class="row variable-gutters"><div class="col-12"><ul class="list-unstyled mb-4">' . implode('', $voci) . '</ul></div></div></div></section>'),
     ] : [];
     $cache->applyTo($build);
     return $build;
