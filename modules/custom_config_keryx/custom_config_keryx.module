@@ -363,6 +363,7 @@ function custom_config_keryx_theme($existing, $type, $theme, $path) {
         'bandi_concorso' => [],
         'responsabili' => [],
         'impostazioni_url' => NULL,
+        'manuale_url' => NULL,
       ],
       'template' => 'custom-config-keryx-guida',
       'path' => $templates,

@@ -8,12 +8,16 @@
  * - non_pubblicabili, solo_at, bandi_concorso: nomi delle tipologie.
  * - responsabili: ruoli che consultano l'albo storico.
  * - impostazioni_url: pagina delle impostazioni, se l'utente vi accede.
+ * - manuale_url: manuale per la segreteria in PDF, voce per voce.
  */
 #}
 {% set elenco_vuoto = 'nessuna tipologia indicata nelle impostazioni' %}
 <div class="guida-pubblicazione">
 
   <p>Sul sito si pubblica solo ciò che una norma prevede, e solo con i dati necessari. Pubblicare significa diffondere: chiunque legge, copia e ritrova il documento, anche dopo anni.</p>
+  {% if manuale_url %}
+    <p><a href="{{ manuale_url }}" download>Scarica il manuale per la segreteria (PDF)</a>: albo e Amministrazione Trasparente voce per voce, con cosa pubblica la segreteria e cosa fa il sito da solo.</p>
+  {% endif %}
 
   <h2>Tre domande prima di pubblicare</h2>
   <ol>

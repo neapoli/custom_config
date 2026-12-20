@@ -35,6 +35,8 @@ class GuidaController extends ControllerBase {
     }
 
     $impostazioni = Url::fromRoute('keryx.settings');
+    // Manuale per la segreteria in PDF (docs/manuale-segreteria.pdf del modulo).
+    $manuale = base_path() . \Drupal::service('extension.list.module')->getPath('custom_config_keryx') . '/docs/manuale-segreteria.pdf';
     return [
       '#theme' => 'custom_config_keryx_guida',
       '#durata_ordinaria' => _custom_config_keryx_durata_ordinaria(),
@@ -44,6 +46,7 @@ class GuidaController extends ControllerBase {
       '#bandi_concorso' => $elenco('tipologie_bandi_concorso'),
       '#responsabili' => $responsabili,
       '#impostazioni_url' => $impostazioni->access() ? $impostazioni->toString() : NULL,
+      '#manuale_url' => $manuale,
       '#cache' => [
         'tags' => ['config:' . AlboSettingsAlter::SETTINGS, 'config:user_role_list', 'taxonomy_term_list:' . AlboSettingsAlter::VOCABOLARIO],
         'contexts' => ['user.permissions'],
