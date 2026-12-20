@@ -735,6 +735,15 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     if (isset($senzaMessaggio[(int) $termine->id()])) {
       unset($variables['empty']['message']);
     }
+    // Obbligo 9587 "Procedure di somma urgenza" (art. 140 D.Lgs. 36/2023): keryx non ha un
+    // messaggio specifico e mostra "Nessun dato da pubblicare"; finché la voce non ha documenti
+    // si mostra la dichiarazione dell'Istituto (come su PASW, senza data), con lo stesso markup.
+    elseif ((int) $termine->id() === 9587 && isset($variables['empty']['message'])) {
+      $variables['empty']['message'] = [
+        '#type' => 'markup',
+        '#markup' => '<div class="container-xxl text-center"><h2 class="mt-5 fw-lighter">' . t('Nessuna procedura di somma urgenza') . '</h2><p class="lead">' . t("L'Istituto non ha avviato procedure di somma urgenza o di protezione civile ai sensi dell'art. 140 del D.Lgs. 36/2023.") . '</p></div>',
+      ];
+    }
   }
   $collegamenti = [
     'albo_online' => ['view.albo_storico.pagina_albo_storico', t('Consulta l\'albo storico')],
