@@ -113,7 +113,7 @@ class BilanciPdf {
     if (!preg_match('/Esercizio finanziario \d{4}/u', $t)) {
       return NULL;
     }
-    if (preg_match('/MODELLO H\b(?! ?bis)/u', $t) && !preg_match('/PER DESTINAZIONE/iu', $t)) {
+    if (preg_match('/MODELLO H\b(?![ -]?bis)/iu', $t) && !preg_match('/PER DESTINAZIONE|MODELLO H[ -]?bis/iu', $t)) {
       return 'H';
     }
     if (preg_match('/\bPROGRAMMA ANNUALE\b/u', $t) && preg_match('/\bMod\.? ?A\b/u', $t)) {
