@@ -172,13 +172,13 @@ class PagamentiCsv {
   }
 
   /**
-   * Testo del CSV (UTF-8 con BOM, separatore ";", virgolette solo se servono: come PASW).
+   * Testo del CSV (UTF-8 con BOM, a capo CRLF, separatore ";", virgolette solo se servono: come PASW).
    */
   public static function csv(array $righe): string {
     $campo = fn(string $v) => preg_match('/[;"\r\n]/', $v) ? '"' . str_replace('"', '""', $v) . '"' : $v;
     $testo = "\xEF\xBB\xBF";
     foreach (array_merge([self::COLONNE], $righe) as $riga) {
-      $testo .= implode(';', array_map($campo, $riga)) . "\n";
+      $testo .= implode(';', array_map($campo, $riga)) . "\r\n";
     }
     return $testo;
   }
