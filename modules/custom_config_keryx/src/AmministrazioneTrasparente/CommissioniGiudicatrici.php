@@ -62,7 +62,7 @@ class CommissioniGiudicatrici {
 
     // Stesso contenitore con i margini della pagina degli altri elenchi di AT.
     $build = $voci ? [
-      '#markup' => Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-commissioni"><div class="container"><div class="row variable-gutters"><div class="col-12"><ul class="list-unstyled mb-4">' . implode('', $voci) . '</ul></div></div></div></section>'),
+      'lista' => ['#markup' => Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-commissioni"><div class="container"><div class="row variable-gutters"><div class="col-12"><ul class="list-unstyled mb-4">' . implode('', $voci) . '</ul></div></div></div></section>')],
     ] : [];
     $cache->applyTo($build);
     return $build;
