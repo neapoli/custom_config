@@ -62,7 +62,7 @@ class ServiziInRete {
       $canale = '';
       foreach ($servizio->get('field_azione')->referencedEntities() as $azione) {
         if ($azione->hasField('field_call_to_action') && !$azione->get('field_call_to_action')->isEmpty()) {
-          $canale = (string) $azione->get('field_call_to_action')->first()->getUrl()->toString();
+          $canale = (string) $azione->get('field_call_to_action')->first()->getUrl()->setAbsolute()->toString();
           break;
         }
       }
