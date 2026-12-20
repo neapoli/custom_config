@@ -96,7 +96,7 @@ class ServiziInRete {
 
     // Markup già sicuro (valori con escape): il filtro di #markup toglierebbe lo stile delle
     // barre della distribuzione dei voti.
-    $build = ['#markup' => \Drupal\Core\Render\Markup::create('<div class="container-xxl my-4 custom-config-keryx-servizi-rete">' . $markup . '</div>'), '#weight' => 50];
+    $build = ['#markup' => \Drupal\Core\Render\Markup::create('<section class="section pt-4 pb-0 full-width custom-config-keryx-servizi-rete"><div class="container"><div class="row variable-gutters"><div class="col-12">' . $markup . '</div></div></div></section>'), '#weight' => 50];
     if ($valutazione) {
       $build['#attached']['library'][] = 'custom_config_valutazione/valutazione';
     }
