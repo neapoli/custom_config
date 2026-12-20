@@ -109,3 +109,12 @@ custom_config_keryx.dati_art31:
   requirements:
     _permission: 'access content'
     formato: 'csv|json'
+
+# Amministrazione Trasparente: registro degli accessi (delibera ANAC 1309/2016, § 9), CSV, XLSX e JSON.
+custom_config_keryx.dati_accessi:
+  path: '/at-dati-strutturati/accessi/{formato}'
+  defaults:
+    _controller: '\Drupal\custom_config_keryx\Controller\DatiStrutturatiController::accessi'
+  requirements:
+    _permission: 'access content'
+    formato: 'csv|xlsx|json'

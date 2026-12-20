@@ -147,6 +147,36 @@ class DatiStrutturatiController extends ControllerBase {
     return $response;
   }
 
+  /**
+   * Registro degli accessi (delibera ANAC 1309/2016) in CSV, XLSX o JSON.
+   */
+  public function accessi(string $formato): CacheableResponse {
+    $classe = \Drupal\custom_config_keryx\AmministrazioneTrasparente\RegistroAccessi::class;
+    if ($formato === 'json') {
+      $response = new CacheableResponse(\Drupal\custom_config_keryx\AmministrazioneTrasparente\Json::encode($classe::esporta(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
+        'Content-Type' => 'application/json; charset=UTF-8',
+        'Content-Disposition' => 'inline; filename="registro-degli-accessi.json"',
+      ]);
+    }
+    elseif ($formato === 'xlsx' && ($xlsx = $classe::xlsx()) !== NULL) {
+      $response = new CacheableResponse($xlsx, 200, [
+        'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition' => 'attachment; filename="registro-degli-accessi.xlsx"',
+      ]);
+    }
+    elseif ($formato === 'csv') {
+      $response = new CacheableResponse($classe::csv(), 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="registro-degli-accessi.csv"',
+      ]);
+    }
+    else {
+      throw new NotFoundHttpException();
+    }
+    $response->getCacheableMetadata()->addCacheTags(['node_list:documento']);
+    return $response;
+  }
+
   public function procedimenti(): CacheableResponse {
     $response = new CacheableResponse(Procedimenti::csv(), 200, [
       'Content-Type' => 'text/csv; charset=UTF-8',

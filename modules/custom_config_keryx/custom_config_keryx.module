@@ -716,6 +716,12 @@ function custom_config_keryx_preprocess_views_view(array &$variables) {
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\OrganiRevisione::OBBLIGO) {
       $variables['header']['custom_config_keryx_art31'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\OrganiRevisione::build();
     }
+    // Obbligo 9567 "Registro degli accessi" (delibera ANAC 1309/2016, § 9): tabella delle
+    // richieste con esportazione, dai documenti pubblicati (come la vista PASW
+    // registro_richieste_di_accesso).
+    if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\RegistroAccessi::OBBLIGO) {
+      $variables['header']['custom_config_keryx_accessi'] = \Drupal\custom_config_keryx\AmministrazioneTrasparente\RegistroAccessi::build();
+    }
     // Obbligo 9527 "Patrimonio immobiliare" (art. 30): immobili detenuti (edifici dei plessi)
     // al posto del messaggio di keryx "L'istituto non possiede e/o detiene immobili".
     if ((int) $termine->id() === \Drupal\custom_config_keryx\AmministrazioneTrasparente\BeniImmobili::OBBLIGO) {
