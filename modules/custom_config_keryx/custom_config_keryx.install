@@ -114,6 +114,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_strutture_sanitarie();
   _custom_config_keryx_anticorruzione_scuole();
   _custom_config_keryx_obbligo_programmazione_ante_2024();
+  _custom_config_keryx_oiv_revisori();
 }
 
 /**
@@ -1261,4 +1262,50 @@ function custom_config_keryx_update_10040() {
   }
   $term->setUnpublished()->save();
   return 'Voce 9589 rimessa non pubblicata.';
+}
+
+/**
+ * Personale > OIV (voce 9466): di pertinenza della scuola.
+ *
+ * keryx la dà "non di pertinenza" (delibera ANAC 430/2016, all. 2, righe 67-69).
+ * Nelle istituzioni scolastiche l'OIV non si costituisce (D.Lgs. 150/2009, art. 74,
+ * c. 4), ma le funzioni dell'art. 14, c. 4, lett. g, sono svolte dai revisori dei
+ * conti (L. 197/2022, art. 1, c. 562), e l'ANAC, nel monitoraggio delle attestazioni
+ * (delibera 192/2025), verifica in questa voce nominativi, curricula e compensi dei
+ * revisori: la voce diventa di pertinenza, con la motivazione nella descrizione.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
+ */
+function _custom_config_keryx_oiv_revisori() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9466);
+  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione') {
+    return 'Voce 9466 assente.';
+  }
+  if ($termine->get('field_persona_responsabile')->value === 'Dirigente scolastico') {
+    return 'Voce 9466 già di pertinenza.';
+  }
+  $termine->set('field_persona_responsabile', 'Dirigente scolastico');
+  $termine->setDescription('<p>OIV: nominativi, curricula, compensi (D.Lgs. 33/2013, art. 10, c. 8, lett. c).</p><p>Nelle istituzioni scolastiche l\'Organismo indipendente di valutazione non si costituisce (D.Lgs. 150/2009, art. 74, c. 4): le funzioni dell\'art. 14, c. 4, lett. g, del D.Lgs. 150/2009, cioè l\'attestazione dell\'assolvimento degli obblighi di pubblicazione, sono svolte dai revisori dei conti (L. 197/2022, art. 1, c. 562). Per questo si pubblicano nominativi, atti di nomina, curricula e compensi dei revisori dei conti dell\'ambito territoriale, che l\'ANAC verifica nel monitoraggio delle attestazioni (delibera n. 192/2025). I curricula sono pubblicati senza recapiti personali, data di nascita e altri dati non pertinenti (Garante privacy, provv. n. 243/2014, parte seconda, § 9.a).</p>');
+  $termine->setFormat('bootstrap_italia_2');
+  $link = $termine->get('field_link')->getValue();
+  $uri = array_column($link, 'uri');
+  foreach ([
+    ['https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2022-12-29;197~art1-com562', 'Art. 1, c. 562, l. n. 197/2022'],
+    ['https://www.anticorruzione.it/-/delibera-n.-192-del-7-maggio-2025', 'Delibera ANAC n. 192 del 7 maggio 2025'],
+  ] as [$u, $t]) {
+    if (!in_array($u, $uri, TRUE)) {
+      $link[] = ['uri' => $u, 'title' => $t, 'options' => []];
+    }
+  }
+  $termine->set('field_link', $link);
+  $termine->save();
+  return 'Voce 9466 "OIV" di pertinenza: revisori dei conti (L. 197/2022, art. 1, c. 562).';
+}
+
+/**
+ * Personale > OIV (9466) di pertinenza: funzioni dell'OIV svolte dai revisori dei conti.
+ */
+function custom_config_keryx_update_10041() {
+  return _custom_config_keryx_oiv_revisori();
 }
