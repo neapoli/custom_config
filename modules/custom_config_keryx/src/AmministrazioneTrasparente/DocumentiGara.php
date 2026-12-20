@@ -51,6 +51,9 @@ class DocumentiGara {
     $build = [
       '#type' => 'container',
       '#attributes' => ['class' => ['mt-5']],
+      // Stesso contenitore con i margini della pagina degli altri elenchi di AT.
+      '#prefix' => '<section class="section pt-0 pb-0 full-width custom-config-keryx-senza-cig"><div class="container"><div class="row variable-gutters"><div class="col-12">',
+      '#suffix' => '</div></div></div></section>',
       'titolo' => ['#markup' => '<h3 class="h4">' . t('Documenti di gara senza CIG') . '</h3>'],
       'testo' => ['#markup' => '<p>' . t('Documenti di gara pubblicati in cui non è indicato il codice identificativo di gara (CIG), quindi non raggruppati per procedura qui sopra né collegati alla BDNCP: dal più recente.') . '</p>'],
       'tabella' => ['#markup' => '<div class="table-responsive"><table class="table table-striped"><caption class="visually-hidden">' . t('Documenti di gara senza CIG') . '</caption><thead><tr><th scope="col">Data</th><th scope="col">' . t('Documento') . '</th><th scope="col">' . t('Protocollo') . '</th><th scope="col">' . t('Tipologia') . '</th></tr></thead><tbody>' . $righe . '</tbody></table></div>'],
