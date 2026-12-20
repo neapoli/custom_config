@@ -146,6 +146,9 @@ custom_config_keryx.settings:
     accesso_civico_potere_sostitutivo_url:
       type: string
       label: 'Pagina di riferimento del titolare del potere sostitutivo per l''accesso civico'
+    accessibilita_obiettivi_anni:
+      type: string
+      label: 'Obiettivi di accessibilità degli anni precedenti (anno|indirizzo AGID, uno per riga)'
     beni_immobili_proprietario:
       type: string
       label: 'Proprietario degli edifici detenuti (art. 30 D.Lgs. 33/2013)'

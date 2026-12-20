@@ -549,6 +549,13 @@ class AlboSettingsAlter {
       '#default_value' => $config->get('accesso_civico_potere_sostitutivo_url') ?? '',
       '#maxlength' => 2048,
     ];
+    $riquadro['accessibilita_obiettivi_anni'] = [
+      '#type' => 'textarea',
+      '#title' => t('Obiettivi di accessibilità degli anni precedenti'),
+      '#description' => t('Uno per riga, nella forma "anno|indirizzo", con l\'indirizzo della pagina AGID degli obiettivi di quell\'anno (form.agid.gov.it/view/…). Mostrati in "Obiettivi di accessibilità" per cinque anni dal 1° gennaio successivo (D.Lgs. 33/2013, art. 8, c. 3). Gli obiettivi dell\'anno in corso sono collegati in automatico dal codice IPA.'),
+      '#default_value' => $config->get('accessibilita_obiettivi_anni') ?? '',
+      '#rows' => 5,
+    ];
     $riquadro['beni_immobili_proprietario'] = [
       '#type' => 'textfield',
       '#title' => t('Proprietario degli edifici dei plessi'),
@@ -862,6 +869,7 @@ class AlboSettingsAlter {
       ->set('procedimenti_potere_sostitutivo_url', trim((string) $form_state->getValue('procedimenti_potere_sostitutivo_url')))
       ->set('accesso_civico_potere_sostitutivo', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo')))
       ->set('accesso_civico_potere_sostitutivo_url', trim((string) $form_state->getValue('accesso_civico_potere_sostitutivo_url')))
+      ->set('accessibilita_obiettivi_anni', trim((string) $form_state->getValue('accessibilita_obiettivi_anni')))
       ->set('beni_immobili_proprietario', trim((string) $form_state->getValue('beni_immobili_proprietario')))
       ->set('beni_immobili_titolo', trim((string) $form_state->getValue('beni_immobili_titolo')))
       ->set('servizi_rete_rilevazione', trim((string) $form_state->getValue('servizi_rete_rilevazione')))

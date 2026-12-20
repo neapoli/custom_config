@@ -154,7 +154,25 @@ class AltriContenuti extends Procedimenti {
         ]];
       }
     }
-    $dati[] = ['Dati sui pagamenti (prospetti trimestrali)', 9537, 'D.Lgs. 33/2013, art. 4-bis, c. 2', ['XLS nei documenti della pagina' => self::pagina(9537)]];
+    $dati[] = ['Atti amministrativi generali', AttiGenerali::OBBLIGO, 'D.Lgs. 33/2013, art. 12, c. 1', [
+      'CSV' => $rotta('custom_config_keryx.dati_art12', ['formato' => 'csv']),
+      'XLSX' => $rotta('custom_config_keryx.dati_art12', ['formato' => 'xlsx']),
+    ]];
+    $dati[] = ['Provvedimenti dei dirigenti (scelta del contraente)', ProvvedimentiSemestrali::OBBLIGO, 'D.Lgs. 33/2013, art. 23, c. 1', [
+      'CSV' => $rotta('custom_config_keryx.dati_art23', ['formato' => 'csv']),
+      'XLSX' => $rotta('custom_config_keryx.dati_art23', ['formato' => 'xlsx']),
+      'JSON' => $rotta('custom_config_keryx.dati_art23', ['formato' => 'json']),
+    ]];
+    $dati[] = ['Relazioni degli organi di revisione', OrganiRevisione::OBBLIGO, 'D.Lgs. 33/2013, art. 31', [
+      'CSV' => $rotta('custom_config_keryx.dati_art31', ['formato' => 'csv']),
+      'JSON' => $rotta('custom_config_keryx.dati_art31', ['formato' => 'json']),
+    ]];
+    $dati[] = ['Dati sui pagamenti (prospetti trimestrali)', 9537, 'D.Lgs. 33/2013, art. 4-bis, c. 2', ['CSV allegati ai prospetti' => self::pagina(9537)]];
+    $dati[] = ['Registro degli accessi', RegistroAccessi::OBBLIGO, 'Delibera ANAC 1309/2016, § 9', [
+      'CSV' => $rotta('custom_config_keryx.dati_accessi', ['formato' => 'csv']),
+      'XLSX' => $rotta('custom_config_keryx.dati_accessi', ['formato' => 'xlsx']),
+      'JSON' => $rotta('custom_config_keryx.dati_accessi', ['formato' => 'json']),
+    ]];
 
     $righe = '';
     foreach ($dati as [$nome, $obbligo, $norma, $formati]) {
@@ -187,6 +205,22 @@ class AltriContenuti extends Procedimenti {
       . '<p>Gli obiettivi di accessibilità degli strumenti informatici dell\'Istituto sono pubblicati ogni anno, entro il 31 marzo, sulla piattaforma dell\'Agenzia per l\'Italia digitale (D.L. 179/2012, art. 9, c. 7; L. 4/2004).</p>';
     if ($ipa !== '') {
       $html .= '<p><a class="btn btn-xs btn-primary my-2" href="' . $e('https://form.agid.gov.it/' . rawurlencode($ipa) . '/obiettivi') . '" target="_blank" title="Obiettivi di accessibilità dell\'Istituto sulla piattaforma AGID (nuova finestra)">Obiettivi di accessibilità – AGID</a></p>';
+    }
+    // Obiettivi degli anni precedenti (collegamenti alle pagine AGID di ciascun anno): restano
+    // pubblicati cinque anni dal 1° gennaio successivo (D.Lgs. 33/2013, art. 8, c. 3).
+    $precedenti = [];
+    foreach (preg_split('/\R/', (string) \Drupal::config('custom_config_keryx.settings')->get('accessibilita_obiettivi_anni')) as $riga) {
+      if (preg_match('#^\s*(\d{4})\s*\|\s*(https?://\S+)\s*$#', $riga, $m) && (int) $m[1] + 5 >= (int) date('Y')) {
+        $precedenti[(int) $m[1]] = $m[2];
+      }
+    }
+    if ($precedenti) {
+      krsort($precedenti);
+      $html .= '<p class="mb-1">Obiettivi degli anni precedenti:</p><ul>';
+      foreach ($precedenti as $anno => $url) {
+        $html .= '<li><a href="' . $e($url) . '" target="_blank" title="Obiettivi di accessibilità ' . $anno . ' sulla piattaforma AGID (nuova finestra)">Obiettivi di accessibilità ' . $anno . '</a></li>';
+      }
+      $html .= '</ul>';
     }
     if ($dichiarazione = self::piePagina('/dichiarazione\\s+di\\s+accessibilit/iu')) {
       $html .= '<p class="mb-0">La conformità del sito ai requisiti di accessibilità è descritta nella <a href="' . $e($dichiarazione[1]) . '">' . $e($dichiarazione[0]) . '</a> (L. 4/2004, art. 3-quater).</p>';

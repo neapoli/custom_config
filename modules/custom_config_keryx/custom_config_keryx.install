@@ -1327,3 +1327,14 @@ function custom_config_keryx_update_10042() {
   $config->clear('pcc_dati')->save();
   return (string) t('Pagamenti: tolto il confronto con i dati RGS (chiave pcc_dati).');
 }
+
+/**
+ * Obiettivi di accessibilità: chiave per gli anni precedenti (collegamenti AGID per anno).
+ */
+function custom_config_keryx_update_10043() {
+  $config = \Drupal::configFactory()->getEditable('custom_config_keryx.settings');
+  if ($config->get('accessibilita_obiettivi_anni') === NULL) {
+    $config->set('accessibilita_obiettivi_anni', '')->save();
+  }
+  return (string) t('Obiettivi di accessibilità: aggiunta la chiave degli anni precedenti.');
+}
