@@ -51,6 +51,8 @@ function custom_config_keryx_node_presave(NodeInterface $node) {
   _custom_config_keryx_non_pubblicabile($node);
   // Provvedimenti semestrali (art. 23, c. 1, lett. b): affidatario e importo dal PDF.
   \Drupal\custom_config_keryx\AmministrazioneTrasparente\DeterminaPdf::alSalvataggio($node);
+  // Dati sui pagamenti (art. 4-bis, c. 2): CSV dal prospetto trimestrale in PDF.
+  \Drupal\custom_config_keryx\AmministrazioneTrasparente\PagamentiCsv::alSalvataggio($node);
 
   $field = CUSTOM_CONFIG_KERYX_REGISTRO_FIELD;
   $original = $node->isNew() ? NULL : ($node->original ?? NULL);
