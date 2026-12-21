@@ -1338,3 +1338,39 @@ function custom_config_keryx_update_10043() {
   }
   return (string) t('Obiettivi di accessibilità: aggiunta la chiave degli anni precedenti.');
 }
+
+/**
+ * Albo online e albo storico: i filtri Titolo e Numero di protocollo cercano una parte del testo.
+ *
+ * keryx (vista albo_online) e l'albo storico, che ne riprende i filtri, li
+ * avevano con l'operatore "=": un atto si trovava solo scrivendo il titolo o il
+ * protocollo completi e identici, e la ricerca automatica dopo 3 caratteri non
+ * trovava mai nulla. Ora l'operatore è "contiene" (senza distinzione tra
+ * maiuscole e minuscole). Cambia solo l'operatore dei due filtri esposti, in
+ * ogni display che li ridefinisce; il resto delle viste resta com'è.
+ */
+function custom_config_keryx_update_10044() {
+  $esiti = [];
+  foreach (['albo_online', 'albo_storico'] as $id) {
+    $config = \Drupal::configFactory()->getEditable('views.view.' . $id);
+    if ($config->isNew()) {
+      continue;
+    }
+    $cambiati = 0;
+    foreach (array_keys($config->get('display') ?? []) as $display) {
+      foreach (['title', 'field_protocollo_value'] as $filtro) {
+        $chiave = "display.$display.display_options.filters.$filtro";
+        $f = $config->get($chiave);
+        if (is_array($f) && !empty($f['exposed']) && ($f['operator'] ?? '') === '=') {
+          $config->set("$chiave.operator", 'contains');
+          $cambiati++;
+        }
+      }
+    }
+    if ($cambiati) {
+      $config->save();
+      $esiti[] = "$id ($cambiati)";
+    }
+  }
+  return (string) t('Filtri Titolo e Numero di protocollo con "contiene": @e.', ['@e' => $esiti ? implode(', ', $esiti) : 'niente da cambiare']);
+}
