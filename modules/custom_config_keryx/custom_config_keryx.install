@@ -1374,3 +1374,39 @@ function custom_config_keryx_update_10044() {
   }
   return (string) t('Filtri Titolo e Numero di protocollo con "contiene": @e.', ['@e' => $esiti ? implode(', ', $esiti) : 'niente da cambiare']);
 }
+
+/**
+ * Bandi di gara e contratti, ante 2024: riferimenti normativi delle voci di keryx.
+ *
+ * keryx dà a tutte le voci degli "Obblighi precedenti il 31/12/2023" (9592-9606)
+ * il riferimento "Art. 5 del d.lgs n. 50/2016", che riguarda solo gli affidamenti
+ * tra enti del settore pubblico (in house) ed è giusto solo per la voce 9591. La
+ * delibera ANAC 1310/2016, allegato 1 (Bandi di gara e contratti), indica per gli
+ * atti delle procedure il D.Lgs. 33/2013, art. 37, c. 1, lett. b, e il D.Lgs.
+ * 50/2016, art. 29, c. 1; per i contratti anche la L. 208/2015, art. 1, c. 505.
+ * Si cambiano solo le voci che hanno ancora il riferimento di keryx.
+ */
+function custom_config_keryx_update_10045() {
+  $art37 = [
+    ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2013-03-14;33~art37', 'title' => 'Art. 37, c. 1, lett. b), d.lgs. n. 33/2013'],
+    ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2016-04-18;50~art29', 'title' => 'Art. 29, c. 1, d.lgs. n. 50/2016'],
+  ];
+  $fatti = [];
+  foreach (range(9592, 9606) as $tid) {
+    $term = \Drupal\taxonomy\Entity\Term::load($tid);
+    if (!$term || $term->bundle() !== 'obblighi_di_pubblicazione' || !$term->hasField('field_link')) {
+      continue;
+    }
+    $link = $term->get('field_link')->getValue();
+    if (count($link) !== 1 || ($link[0]['title'] ?? '') !== 'Art. 5 del d.lgs n. 50/2016') {
+      continue;
+    }
+    $nuovi = $art37;
+    if ($tid === 9598) {
+      $nuovi[] = ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2015-12-28;208~art1', 'title' => 'Art. 1, c. 505, l. n. 208/2015'];
+    }
+    $term->set('field_link', $nuovi)->save();
+    $fatti[] = $tid;
+  }
+  return (string) t('Riferimenti normativi delle voci ante 2024 corretti: @t.', ['@t' => $fatti ? implode(', ', $fatti) : 'niente da cambiare']);
+}
