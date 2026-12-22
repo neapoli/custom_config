@@ -1379,12 +1379,19 @@ function custom_config_keryx_update_10044() {
  * Bandi di gara e contratti, ante 2024: riferimenti normativi delle voci di keryx.
  *
  * keryx dà a tutte le voci degli "Obblighi precedenti il 31/12/2023" (9592-9606)
- * il riferimento "Art. 5 del d.lgs n. 50/2016", che riguarda solo gli affidamenti
- * tra enti del settore pubblico (in house) ed è giusto solo per la voce 9591. La
- * delibera ANAC 1310/2016, allegato 1 (Bandi di gara e contratti), indica per gli
- * atti delle procedure il D.Lgs. 33/2013, art. 37, c. 1, lett. b, e il D.Lgs.
- * 50/2016, art. 29, c. 1; per i contratti anche la L. 208/2015, art. 1, c. 505.
- * Si cambiano solo le voci che hanno ancora il riferimento di keryx.
+ * il riferimento "Art. 5 del d.lgs n. 50/2016" (affidamenti tra enti del settore
+ * pubblico). Per le voci che corrispondono alle righe della delibera ANAC 1310/2016,
+ * allegato 1 (Bandi di gara e contratti › Atti delle amministrazioni aggiudicatrici
+ * distintamente per ogni procedura), il riferimento è il D.Lgs. 33/2013, art. 37,
+ * c. 1, lett. b, e il D.Lgs. 50/2016, art. 29, c. 1: 9592 informazioni ulteriori e
+ * portatori di interessi (riga 194), 9593 avvisi di preinformazione (188), 9594
+ * delibera a contrarre (189), 9595 avvisi e bandi (190), 9597 commissione
+ * giudicatrice (196), 9598 contratti (197, anche L. 208/2015, art. 1, c. 505), 9601
+ * resoconti della gestione finanziaria (198). Le altre voci (PNRR, collegi
+ * consultivi, fase esecutiva, concessioni, somma urgenza, in house, elenchi,
+ * progetti di investimento) non sono righe della 1310/2016 con quel riferimento e
+ * restano come keryx. Si cambiano solo le voci che hanno ancora il riferimento di
+ * keryx.
  */
 function custom_config_keryx_update_10045() {
   $art37 = [
@@ -1392,7 +1399,7 @@ function custom_config_keryx_update_10045() {
     ['uri' => 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2016-04-18;50~art29', 'title' => 'Art. 29, c. 1, d.lgs. n. 50/2016'],
   ];
   $fatti = [];
-  foreach (range(9592, 9606) as $tid) {
+  foreach ([9592, 9593, 9594, 9595, 9597, 9598, 9601] as $tid) {
     $term = \Drupal\taxonomy\Entity\Term::load($tid);
     if (!$term || $term->bundle() !== 'obblighi_di_pubblicazione' || !$term->hasField('field_link')) {
       continue;
@@ -1412,23 +1419,14 @@ function custom_config_keryx_update_10045() {
 }
 
 /**
- * Servizi erogati: la voce "Class action" (9533) non è di pertinenza delle scuole.
+ * Servizi erogati, class action (9533): nessuna modifica, resta come keryx.
  *
- * keryx la presenta come obbligo della scuola ("nessun dato da pubblicare"), ma la
- * delibera ANAC 430/2016, allegato 2, valuta NO tutte le righe della class action
- * (D.Lgs. 198/2009, art. 1, c. 2, e art. 4, cc. 2 e 6). Come le altre voci non
- * pertinenti di keryx: persona responsabile vuota (il tema mostra "non di
- * pertinenza") e la motivazione nella descrizione. Si cambia solo se la voce ha
- * ancora il responsabile di keryx.
+ * Questo update rendeva la voce "non di pertinenza" (delibera ANAC 430/2016, all. 2:
+ * NO). È stato svuotato prima di essere applicato su un sito in produzione: la
+ * revisione di Turbigo (20/12/2026) ha deciso di lasciarla come keryx, perché
+ * l'obbligo nasce solo se è proposto un ricorso, in assenza di ricorsi la pagina
+ * dice che non ci sono dati e la griglia OIV non la rileva.
  */
 function custom_config_keryx_update_10046() {
-  $termine = \Drupal\taxonomy\Entity\Term::load(9533);
-  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || $termine->label() !== 'Class action' || $termine->get('field_persona_responsabile')->isEmpty()) {
-    return (string) t('Class action: niente da cambiare.');
-  }
-  $termine->set('field_persona_responsabile', []);
-  $termine->setDescription('<p>Notizia del ricorso in giudizio proposto dai titolari di interessi giuridicamente rilevanti ed omogenei nei confronti delle amministrazioni e dei concessionari di servizio pubblico al fine di ripristinare il corretto svolgimento della funzione o la corretta erogazione di un servizio, sentenza di definizione del giudizio e misure adottate in ottemperanza (D.Lgs. 198/2009, art. 1, c. 2, e art. 4, cc. 2 e 6).</p><p>Voce non prevista per le istituzioni scolastiche (delibera ANAC 430/2016, allegato 2).</p>');
-  $termine->setFormat('bootstrap_italia_2');
-  $termine->save();
-  return (string) t('Class action (9533): voce non di pertinenza delle scuole.');
+  return (string) t('Class action: resta come keryx, nessuna modifica.');
 }
