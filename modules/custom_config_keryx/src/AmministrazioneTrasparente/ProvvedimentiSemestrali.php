@@ -235,7 +235,19 @@ final class ProvvedimentiSemestrali {
     foreach (['tutti' => 'Tutti', 1 => '1° semestre (gennaio-giugno)', 2 => '2° semestre (luglio-dicembre)'] as $v => $l) {
       $opzioniSemestre .= '<option value="' . $v . '"' . ((string) $v === (string) $semestre ? ' selected' : '') . '>' . $l . '</option>';
     }
-    $html = '<p>Elenco dei provvedimenti del Dirigente scolastico per la scelta del contraente (D.Lgs. 33/2013, art. 23, c. 1, lett. b), aggiornato automaticamente dalle determine, dai bandi e avvisi, dalle aggiudicazioni e dalle nomine delle commissioni pubblicati in Bandi di gara e contratti. Gli accordi con soggetti privati o con altre amministrazioni (lett. d) sono i documenti elencati in fondo alla pagina.</p>';
+    // Accordi con soggetti privati o con altre amministrazioni (lett. d): documenti
+    // collegati alla voce. Se non ce ne sono lo si dice, invece di rinviare a un
+    // elenco che non c'è (FAQ ANAC 16.3: accordi, protocolli d'intesa, convenzioni).
+    $numeroAccordi = (int) \Drupal::entityTypeManager()->getStorage('node')->getQuery()->accessCheck(TRUE)
+      ->condition('type', 'documento')
+      ->condition('status', 1)
+      ->condition('field_obbligo_di_pubblicazione', self::OBBLIGO)
+      ->count()
+      ->execute();
+    $accordi = $numeroAccordi
+      ? 'Gli accordi con soggetti privati o con altre amministrazioni (lett. d) sono i documenti elencati in fondo alla pagina.'
+      : 'Gli accordi con soggetti privati o con altre amministrazioni (lett. d: accordi, protocolli d\'intesa, convenzioni, accordi di rete) si pubblicano come documenti di questa voce: al momento non ne sono pubblicati.';
+    $html = '<p>Elenco dei provvedimenti del Dirigente scolastico per la scelta del contraente (D.Lgs. 33/2013, art. 23, c. 1, lett. b), aggiornato automaticamente dalle determine, dai bandi e avvisi, dalle aggiudicazioni e dalle nomine delle commissioni pubblicati in Bandi di gara e contratti. ' . $accordi . '</p>';
     $html .= '<form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">'
       . '<div><label for="art23-anno" class="form-label">Anno</label><select id="art23-anno" name="anno" class="form-select">' . $opzioniAnno . '</select></div>'
       . '<div><label for="art23-semestre" class="form-label">Semestre</label><select id="art23-semestre" name="semestre" class="form-select">' . $opzioniSemestre . '</select></div>'
