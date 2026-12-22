@@ -1410,3 +1410,25 @@ function custom_config_keryx_update_10045() {
   }
   return (string) t('Riferimenti normativi delle voci ante 2024 corretti: @t.', ['@t' => $fatti ? implode(', ', $fatti) : 'niente da cambiare']);
 }
+
+/**
+ * Servizi erogati: la voce "Class action" (9533) non è di pertinenza delle scuole.
+ *
+ * keryx la presenta come obbligo della scuola ("nessun dato da pubblicare"), ma la
+ * delibera ANAC 430/2016, allegato 2, valuta NO tutte le righe della class action
+ * (D.Lgs. 198/2009, art. 1, c. 2, e art. 4, cc. 2 e 6). Come le altre voci non
+ * pertinenti di keryx: persona responsabile vuota (il tema mostra "non di
+ * pertinenza") e la motivazione nella descrizione. Si cambia solo se la voce ha
+ * ancora il responsabile di keryx.
+ */
+function custom_config_keryx_update_10046() {
+  $termine = \Drupal\taxonomy\Entity\Term::load(9533);
+  if (!$termine || $termine->bundle() !== 'obblighi_di_pubblicazione' || $termine->label() !== 'Class action' || $termine->get('field_persona_responsabile')->isEmpty()) {
+    return (string) t('Class action: niente da cambiare.');
+  }
+  $termine->set('field_persona_responsabile', []);
+  $termine->setDescription('<p>Notizia del ricorso in giudizio proposto dai titolari di interessi giuridicamente rilevanti ed omogenei nei confronti delle amministrazioni e dei concessionari di servizio pubblico al fine di ripristinare il corretto svolgimento della funzione o la corretta erogazione di un servizio, sentenza di definizione del giudizio e misure adottate in ottemperanza (D.Lgs. 198/2009, art. 1, c. 2, e art. 4, cc. 2 e 6).</p><p>Voce non prevista per le istituzioni scolastiche (delibera ANAC 430/2016, allegato 2).</p>');
+  $termine->setFormat('bootstrap_italia_2');
+  $termine->save();
+  return (string) t('Class action (9533): voce non di pertinenza delle scuole.');
+}
