@@ -1430,3 +1430,32 @@ function custom_config_keryx_update_10045() {
 function custom_config_keryx_update_10046() {
   return (string) t('Class action: resta come keryx, nessuna modifica.');
 }
+
+/**
+ * Performance > Piano della performance (9469): collegamento al piano del MIM.
+ *
+ * keryx rinvia a una pagina del MIM che non esiste più (404); il piano della
+ * performance del Ministero è ora su www.mim.gov.it/piano-della-performance.
+ */
+function custom_config_keryx_update_10047() {
+  $vecchio = 'https://www.mim.gov.it/web/guest/performance-ministero-dell-istruzione-e-del-merito';
+  $nuovo = 'https://www.mim.gov.it/piano-della-performance';
+  $termine = \Drupal\taxonomy\Entity\Term::load(9469);
+  if (!$termine || !$termine->hasField('field_link')) {
+    return (string) t('Voce 9469 assente.');
+  }
+  $link = $termine->get('field_link')->getValue();
+  $cambiato = FALSE;
+  foreach ($link as &$l) {
+    if (($l['uri'] ?? '') === $vecchio) {
+      $l['uri'] = $nuovo;
+      $cambiato = TRUE;
+    }
+  }
+  unset($l);
+  if (!$cambiato) {
+    return (string) t('Voce 9469: collegamento al piano della performance del MIM già aggiornato.');
+  }
+  $termine->set('field_link', $link)->save();
+  return (string) t('Voce 9469: collegamento al piano della performance del MIM aggiornato.');
+}

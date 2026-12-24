@@ -283,7 +283,7 @@ class Articolazione {
     $csv = Url::fromRoute('custom_config_keryx.dati_art13', ['formato' => 'csv'])->toString();
     $json = Url::fromRoute('custom_config_keryx.dati_art13', ['formato' => 'json-anac'])->toString();
     $markup = '<div class="container-xxl my-4 custom-config-keryx-art13">'
-      . '<p>Organi di indirizzo e di amministrazione e gestione e articolazione degli uffici, secondo lo <a href="https://guida-servizi.anticorruzione.it/help/trasparenza/schemi/">schema di pubblicazione ANAC</a> per l\'art. 13 del D.Lgs. 33/2013 (delibera ANAC n. 495/2024). Dati aggiornati al ' . date('d/m/Y', $dati['ultima_modifica']) . '.</p>'
+      . '<p>Organi di indirizzo e di amministrazione e gestione e articolazione degli uffici, secondo lo <a href="https://www.anticorruzione.it/-/delibera-n.-495-del-25-settembre-2024">schema di pubblicazione ANAC</a> per l\'art. 13 del D.Lgs. 33/2013 (delibera ANAC n. 495/2024). Dati aggiornati al ' . date('d/m/Y', $dati['ultima_modifica']) . '.</p>'
       . '<p><a class="btn btn-outline-primary btn-sm me-2" href="' . $e($csv) . '">↓ CSV</a><a class="btn btn-outline-primary btn-sm" href="' . $e($json) . '">↓ JSON ANAC</a></p>'
       . '<h3 class="h5 mt-4">Organi di indirizzo e di amministrazione e gestione</h3>'
       . '<div class="table-responsive"><table class="table table-striped"><caption>Organi e competenze (art. 13, c. 1, lett. a)</caption><thead><tr><th scope="col">Organo</th><th scope="col">Competenze</th></tr></thead><tbody>' . $t1 . '</tbody></table></div>'

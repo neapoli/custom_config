@@ -436,6 +436,18 @@ function custom_config_keryx_views_pre_view(\Drupal\views\ViewExecutable $view, 
 }
 
 /**
+ * Implements hook_ENTITY_TYPE_view_alter() for taxonomy_term.
+ *
+ * Voci di Amministrazione trasparente: sostituisce i collegamenti esterni non
+ * più raggiungibili che vengono dai template del tema (LinkObsoleti).
+ */
+function custom_config_keryx_taxonomy_term_view_alter(array &$build, \Drupal\Core\Entity\EntityInterface $entity, \Drupal\Core\Entity\Display\EntityViewDisplayInterface $display) {
+  if ($entity->bundle() === 'obblighi_di_pubblicazione') {
+    $build['#post_render'][] = [\Drupal\custom_config_keryx\AmministrazioneTrasparente\LinkObsoleti::class, 'postRender'];
+  }
+}
+
+/**
  * Implements hook_preprocess_HOOK() for taxonomy_term.
  *
  * Obbligo 9578 "Progetti di investimento pubblico" (L. 3/2003, art. 11, c.

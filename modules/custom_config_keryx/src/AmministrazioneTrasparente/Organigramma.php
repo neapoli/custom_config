@@ -216,7 +216,7 @@ class Organigramma {
 
     $scuola = \Drupal::config('system.site')->get('name');
     $markup = '<div class="container-xxl my-4 custom-config-keryx-organigramma">'
-      . '<p>Rappresentazione grafica dell\'organizzazione dell\'Istituto (art. 13, c. 1, lett. c, D.Lgs. 33/2013; <a href="https://guida-servizi.anticorruzione.it/help/trasparenza/schemi/">schema ANAC art. 13</a>, delibera n. 495/2024). Ogni riquadro porta alla scheda della struttura, con responsabile, competenze e contatti. Sotto il grafico c\'è la versione testuale accessibile.</p>'
+      . '<p>Rappresentazione grafica dell\'organizzazione dell\'Istituto (art. 13, c. 1, lett. c, D.Lgs. 33/2013; <a href="https://www.anticorruzione.it/-/delibera-n.-495-del-25-settembre-2024">schema ANAC art. 13</a>, delibera n. 495/2024). Ogni riquadro porta alla scheda della struttura, con responsabile, competenze e contatti. Sotto il grafico c\'è la versione testuale accessibile.</p>'
       . self::svg($albero, $scuola)
       . '<h3 class="h5 mt-4" id="organigramma-testo">Organigramma - versione testuale</h3>'
       . self::testo($albero)
