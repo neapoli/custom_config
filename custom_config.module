@@ -248,3 +248,54 @@ function custom_config_node_grants(\Drupal\Core\Session\AccountInterface $accoun
   }
   return [];
 }
+
+/**
+ * Implements hook_node_prepare_form().
+ *
+ * Anno scolastico dei nuovi contenuti (circolari, documenti, progetti): il
+ * valore predefinito del campo field_anno_scolastico è un termine fisso nella
+ * configurazione del campo (per esempio 2024/2025) e non segue il calendario.
+ * Alla creazione dal modulo di inserimento si propone l'anno scolastico in
+ * corso (settembre-agosto). Si sostituisce solo il valore predefinito del
+ * campo o un campo vuoto: un valore passato in altro modo resta, e i contenuti
+ * esistenti, gli import e i contenuti creati da codice non sono toccati.
+ */
+function custom_config_node_prepare_form(\Drupal\node\NodeInterface $node, $operation, \Drupal\Core\Form\FormStateInterface $form_state) {
+  if (!$node->isNew() || !$node->hasField('field_anno_scolastico')) {
+    return;
+  }
+  $definition = $node->getFieldDefinition('field_anno_scolastico');
+  $predefinito = $definition->getDefaultValueLiteral()[0]['target_uuid'] ?? NULL;
+  $attuale = $node->get('field_anno_scolastico')->entity;
+  if ($attuale && $attuale->uuid() !== $predefinito) {
+    return;
+  }
+  $tid = _custom_config_anno_scolastico_corrente($definition->getSetting('handler_settings')['target_bundles'] ?? ['anni_scolastici']);
+  if ($tid) {
+    $node->set('field_anno_scolastico', $tid);
+  }
+}
+
+/**
+ * Termine dell'anno scolastico in corso (da settembre ad agosto), es. "2026/2027".
+ *
+ * @param array $vocabolari
+ *   Vocabolari in cui cercare il termine.
+ *
+ * @return int|null
+ *   L'id del termine, o NULL se il termine non esiste.
+ */
+function _custom_config_anno_scolastico_corrente(array $vocabolari, ?int $timestamp = NULL): ?int {
+  $data = new DrupalDateTime('@' . ($timestamp ?? \Drupal::time()->getRequestTime()));
+  $data->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+  $anno = (int) $data->format('Y');
+  $inizio = (int) $data->format('n') >= 9 ? $anno : $anno - 1;
+  $nome = $inizio . '/' . ($inizio + 1);
+  $tid = \Drupal::entityQuery('taxonomy_term')
+    ->accessCheck(FALSE)
+    ->condition('vid', array_values($vocabolari), 'IN')
+    ->condition('name', $nome)
+    ->range(0, 1)
+    ->execute();
+  return $tid ? (int) reset($tid) : NULL;
+}
