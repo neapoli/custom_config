@@ -143,7 +143,8 @@ class BilanciPdf {
     }
     preg_match('/Esercizio finanziario\s+(\d{4})/u', $testo, $m);
     $out = ['modello' => $modello, 'esercizio' => (int) $m[1], 'entrate' => [], 'spese' => [], 'totali' => []];
-    $num = '/(?<![\d.,])\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,])/u';
+    // Con il segno: nel Modello H la differenza e=a-b può essere negativa.
+    $num = '/(?<![\d.,])(?:(?<=\s)-)?\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,])/u';
     $sezione = NULL;
     $soglia = NULL;
     $fineColonne = NULL;

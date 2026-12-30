@@ -31,6 +31,8 @@ use Drupal\node\NodeInterface;
  * - se non c'è nessuno dei due, l'elenco standard dei procedimenti di una scuola,
  *   uguale per tutte le scuole (base: tabella dell'IC Marvasi Vizzone, con norme
  *   e termini verificati).
+ *   Iscrizioni e diploma sono diversi per il primo e il secondo ciclo, riconosciuti
+ *   dal codice meccanografico della sede legale.
  * Uffici e recapiti si ricavano dalle strutture organizzative scelte nelle
  * impostazioni di keryx (scheda Amministrazione Trasparente). Termine: quello
  * della norma specifica, altrimenti 30 giorni (L. 241/1990, art. 2, c. 2).
@@ -94,7 +96,7 @@ class Procedimenti {
     $d165 = 'stato:decreto.legislativo:2001-03-30;165';
     $p445 = 'stato:decreto.del.presidente.della.repubblica:2000-12-28;445';
     $modulo = 'Domanda alla segreteria (di persona, per posta elettronica o PEC) con il modulo disponibile nella modulistica del sito.';
-    return [
+    $elenco = [
       'iscrizioni' => ['alunni', 'Iscrizione alunni', 'Iscrizione alla scuola dell\'infanzia e alle classi prime della scuola primaria e secondaria di primo grado.', [['D.L. 95/2012, art. 7, c. 28 (iscrizioni online)', self::nir('stato:decreto.legge:2012-07-06;95~art7')], ['D.P.R. 89/2009', self::nir('stato:decreto.del.presidente.della.repubblica:2009-03-20;89')]], 'Nei termini fissati ogni anno dalla nota del Ministero dell\'istruzione e del merito sulle iscrizioni', NULL, 'https://unica.istruzione.gov.it/portale/it/orientamento/iscrizioni', 'Per le classi prime della primaria e della secondaria domanda online sulla piattaforma Unica; per la scuola dell\'infanzia secondo le modalità della nota annuale.'],
       'nulla_osta' => ['alunni', 'Nulla osta al trasferimento dell\'alunno', 'Rilascio del nulla osta per il trasferimento ad altra scuola in corso d\'anno.', [['L. 241/1990, art. 2', self::nir($l241 . '~art2')]], self::TERMINE_GENERALE, NULL, NULL, $modulo],
       'certificati_alunni' => ['alunni', 'Certificati e attestazioni per gli alunni', 'Certificati di iscrizione e frequenza, attestazioni e copie dei documenti scolastici. Nei rapporti con le pubbliche amministrazioni i certificati sono sostituiti dalle dichiarazioni sostitutive.', [['D.P.R. 445/2000, art. 40', self::nir($p445 . '~art40')]], self::TERMINE_GENERALE, NULL, NULL, $modulo],
@@ -112,6 +114,25 @@ class Procedimenti {
       'accesso_generalizzato' => ['dirigenza', 'Accesso civico generalizzato', 'Richiesta di dati e documenti detenuti dalla scuola ulteriori rispetto a quelli da pubblicare, nei limiti dell\'art. 5-bis.', [['D.Lgs. 33/2013, artt. 5, c. 2, e 5-bis', self::nir($d33 . '~art5bis')]], '30 giorni dalla richiesta (D.Lgs. 33/2013, art. 5, c. 6)', 'In caso di diniego o mancata risposta si può chiedere il riesame al Responsabile della prevenzione della corruzione e della trasparenza, che decide entro 20 giorni (D.Lgs. 33/2013, art. 5, c. 7).', NULL, 'Richiesta senza motivazione all\'ufficio che detiene i dati, per posta elettronica o PEC.'],
       'privacy' => ['dirigenza', 'Diritti sulla protezione dei dati personali', 'Accesso, rettifica, cancellazione, limitazione, portabilità e opposizione al trattamento dei dati personali.', [['Regolamento (UE) 2016/679, artt. 12-22', 'https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:32016R0679']], 'Un mese dalla richiesta, prorogabile di due mesi (Regolamento (UE) 2016/679, art. 12, par. 3)', NULL, NULL, 'Richiesta al titolare del trattamento (la scuola) o al responsabile della protezione dei dati, ai recapiti indicati nell\'informativa privacy.'],
     ];
+    if (self::secondoCiclo()) {
+      $elenco['iscrizioni'] = ['alunni', 'Iscrizione alunni', 'Iscrizione alle classi prime e alle classi successive della scuola secondaria di secondo grado.', [['D.L. 95/2012, art. 7, c. 28 (iscrizioni online)', self::nir('stato:decreto.legge:2012-07-06;95~art7')]], 'Nei termini fissati ogni anno dalla nota del Ministero dell\'istruzione e del merito sulle iscrizioni', NULL, 'https://unica.istruzione.gov.it/portale/it/orientamento/iscrizioni', 'Per le classi prime domanda online sulla piattaforma Unica; per le classi successive secondo le modalità indicate dalla scuola.'];
+      $elenco['diploma'] = ['alunni', 'Diploma di istruzione secondaria di secondo grado e certificazioni', 'Rilascio del diploma dell\'esame di Stato conclusivo del secondo ciclo, della certificazione delle competenze e dei certificati sostitutivi.', [['D.Lgs. 62/2017', self::nir('stato:decreto.legislativo:2017-04-13;62')]], self::TERMINE_GENERALE, NULL, NULL, $modulo];
+    }
+    return $elenco;
+  }
+
+  /**
+   * TRUE se la sede legale ha il codice meccanografico di una scuola del secondo ciclo.
+   *
+   * Le lettere dopo la provincia indicano il tipo di scuola: IC, AA, EE, MM e CT
+   * per il primo ciclo e i centri per adulti; IS, PS, PC, TD, TF, RI e altre per
+   * gli istituti superiori. Senza codice resta l'elenco del primo ciclo.
+   */
+  public static function secondoCiclo(): bool {
+    $sedi = \Drupal::entityTypeManager()->getStorage('node')->loadByProperties(['type' => 'luogo', 'field_sede_legale' => 1]);
+    $sede = $sedi ? reset($sedi) : NULL;
+    $codice = $sede && $sede->hasField('field_codice_meccanografico') ? strtoupper(trim((string) $sede->get('field_codice_meccanografico')->value)) : '';
+    return preg_match('/^[A-Z]{2}([A-Z]{2})[A-Z0-9]{6}$/', $codice, $m) && !in_array($m[1], ['IC', 'AA', 'EE', 'MM', 'CT'], TRUE);
   }
 
   /**
