@@ -15,6 +15,7 @@ use Drupal\node\NodeInterface;
  * locale realizza, fornisce e mantiene (L. 23/1996, art. 3, c. 1): il messaggio di
  * keryx "L'istituto non possiede e/o detiene immobili" sarebbe falso. L'elenco si
  * ricava dai luoghi pubblicati (sede legale per prima), con le scuole che ospitano;
+ * i locali all'indirizzo di un edificio in elenco (aule, laboratori) non compaiono;
  * proprietario e titolo di detenzione sono nelle impostazioni (beni_immobili_*).
  */
 class BeniImmobili {
@@ -53,17 +54,22 @@ class BeniImmobili {
 
     $luoghi = $storage->loadByProperties(['type' => 'luogo', 'status' => 1]);
     uasort($luoghi, fn(NodeInterface $a, NodeInterface $b) => [(int) !$a->get('field_sede_legale')->value, $a->label()] <=> [(int) !$b->get('field_sede_legale')->value, $b->label()]);
+    // Aule, laboratori e altri locali di un edificio già in elenco non sono immobili a sé.
+    $via = fn(NodeInterface $l) => mb_strtolower(preg_replace('/\W+/u', ' ', $l->get('field_indirizzo')->address_line1 . ' ' . $l->get('field_indirizzo')->locality));
+    $edificio = fn(NodeInterface $l) => $l->get('field_sede_legale')->value || $l->get('field_tipologia_luogo')->entity?->label() === 'Edificio scolastico';
+    $indirizzi = array_map($via, array_filter($luoghi, $edificio));
+    $luoghi = array_filter($luoghi, fn(NodeInterface $l) => $edificio($l) || $l->get('field_tipologia_luogo')->entity?->label() === 'Palestra' || trim($via($l)) === '' || !in_array($via($l), $indirizzi, TRUE));
     $righe = '';
     foreach ($luoghi as $luogo) {
       $indirizzo = $luogo->get('field_indirizzo')->first();
-      $via = $indirizzo ? trim($indirizzo->address_line1 . ', ' . $indirizzo->postal_code . ' ' . $indirizzo->locality . ($indirizzo->administrative_area ? ' (' . $indirizzo->administrative_area . ')' : ''), ', ') : '';
+      $strada = $indirizzo ? trim($indirizzo->address_line1 . ', ' . $indirizzo->postal_code . ' ' . $indirizzo->locality . ($indirizzo->administrative_area ? ' (' . $indirizzo->administrative_area . ')' : ''), ', ') : '';
       $uso = array_filter([
         $luogo->get('field_sede_legale')->value ? 'Sede legale' : '',
         !empty($scuole[$luogo->id()]) ? implode(', ', $scuole[$luogo->id()]) : '',
       ]);
       $righe .= '<tr>'
         . '<td><a href="' . $e($luogo->toUrl()->toString()) . '">' . $e($luogo->label()) . '</a></td>'
-        . '<td>' . $e($via) . '</td>'
+        . '<td>' . $e($strada) . '</td>'
         . '<td>' . $e(implode(' – ', $uso)) . '</td>'
         . '<td>' . $e($proprietario) . '</td>'
         . '<td>' . $e($titolo) . '</td>'
