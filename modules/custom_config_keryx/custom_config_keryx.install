@@ -115,6 +115,7 @@ function custom_config_keryx_install() {
   _custom_config_keryx_anticorruzione_scuole();
   _custom_config_keryx_obbligo_programmazione_ante_2024();
   _custom_config_keryx_oiv_revisori();
+  _custom_config_keryx_piano_performance_mim();
 }
 
 /**
@@ -1436,8 +1437,11 @@ function custom_config_keryx_update_10046() {
  *
  * keryx rinvia a una pagina del MIM che non esiste più (404); il piano della
  * performance del Ministero è ora su www.mim.gov.it/piano-della-performance.
+ *
+ * @return string
+ *   L'esito, anche per drush updb.
  */
-function custom_config_keryx_update_10047() {
+function _custom_config_keryx_piano_performance_mim() {
   $vecchio = 'https://www.mim.gov.it/web/guest/performance-ministero-dell-istruzione-e-del-merito';
   $nuovo = 'https://www.mim.gov.it/piano-della-performance';
   $termine = \Drupal\taxonomy\Entity\Term::load(9469);
@@ -1458,4 +1462,11 @@ function custom_config_keryx_update_10047() {
   }
   $termine->set('field_link', $link)->save();
   return (string) t('Voce 9469: collegamento al piano della performance del MIM aggiornato.');
+}
+
+/**
+ * Performance > Piano della performance (9469): collegamento al piano del MIM.
+ */
+function custom_config_keryx_update_10047() {
+  return _custom_config_keryx_piano_performance_mim();
 }
