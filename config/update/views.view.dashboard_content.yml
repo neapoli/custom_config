@@ -1195,10 +1195,9 @@ display:
           separator: ', '
           field_api_classes: false
       access:
-        type: role
+        type: perm
         options:
-          role:
-            authenticated: authenticated
+          perm: 'access content overview'
       arguments: {  }
       filters:
         status:
@@ -1437,5 +1436,5 @@ display:
         - url
         - user
         - 'user.node_grants:view'
-        - user.roles
+        - user.permissions
       tags: {  }

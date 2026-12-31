@@ -10,7 +10,9 @@ dependencies:
     - user.role.amministratore
     - user.role.amministrazione_sito
     - user.role.capo_redattore
+    - user.role.direttore_amministrativo_dsga_
     - user.role.dirigente_scolastico
+    - user.role.personale_amministrativo
     - user.role.redattore
   content:
     - 'taxonomy_term:tipologia_circolare:47f81bbf-7a37-4b95-ac10-312a1e6ab449'
@@ -612,6 +614,8 @@ display:
             capo_redattore: capo_redattore
             redattore: redattore
             dirigente_scolastico: dirigente_scolastico
+            direttore_amministrativo_dsga_: direttore_amministrativo_dsga_
+            personale_amministrativo: personale_amministrativo
       cache:
         type: tag
         options: {  }
